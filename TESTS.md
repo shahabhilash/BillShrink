@@ -44,3 +44,6 @@ npm run test:watch
 - Rejects unknown model IDs, provider/model mismatches, out-of-range percentages, and negative request counts.
 - Rejects descriptions exceeding `1000` characters (`INPUT_TOO_LONG`).
 - Verifies `POST /api/intake` returns typed `AI_UNAVAILABLE` (`503`) cleanly when `GEMINI_API_KEY` is empty so the manual form stays usable with AI off.
+
+### `tests/public-report.test.ts`
+- Proves `toPublicReportPayload()` strictly allowlists public models, volumes, and savings and **never** leaks `email`, `company`, or nested PII fields from raw rows, workloads, or results.

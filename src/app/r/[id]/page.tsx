@@ -2,8 +2,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
 import { ReportView } from '@/components/report/report-view';
-import { reportSchema } from '@/lib/schemas';
-import { getSupabaseAdmin } from '@/lib/server';
+import { fetchPublicReport, getAppBaseUrl } from '@/lib/server/public-report';
 
 interface ReportPageProps {
   params: {
@@ -13,40 +12,73 @@ interface ReportPageProps {
 
 export const dynamic = 'force-dynamic';
 
+function formatShortUsd(amount: number): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
 export async function generateMetadata({ params }: ReportPageProps): Promise<Metadata> {
+  const payload = await fetchPublicReport(params.id);
+  const baseUrl = getAppBaseUrl();
+  const pageUrl = `${baseUrl}/r/${encodeURIComponent(params.id)}`;
+  const ogImageUrl = `${pageUrl}/opengraph-image`;
+
+  if (!payload) {
+    return {
+      title: 'Report not found — BillShrink',
+      description: 'This LLM cost optimization report could not be found.',
+    };
+  }
+
+  const { totals } = payload.report;
+  const title =
+    totals.annualSavings > 0
+      ? `Could save ${formatShortUsd(totals.annualSavings)}/yr on LLM costs — BillShrink`
+      : `LLM Cost Audit #${payload.id} — BillShrink`;
+  const description = `Current spend ${formatShortUsd(totals.monthlyCurrentCost)}/mo → optimised ${formatShortUsd(totals.monthlyFinalCost)}/mo (${formatShortUsd(totals.annualSavings)}/yr saved). Deterministic token math, zero guesswork.`;
+
   return {
-    title: `Report #${params.id} — BillShrink`,
-    description: 'Deterministic LLM cost optimization report.',
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+      url: pageUrl,
+      siteName: 'BillShrink',
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: title,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [ogImageUrl],
+    },
   };
 }
 
 export default async function ReportPage({ params }: ReportPageProps) {
-  const reportId = params.id.trim();
-  if (!reportId || reportId.length > 64) {
+  const payload = await fetchPublicReport(params.id);
+  if (!payload) {
     notFound();
   }
 
-  let rawResult: unknown = null;
-  try {
-    const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
-      .from('reports')
-      .select('result')
-      .eq('id', reportId)
-      .maybeSingle();
-
-    if (error || !data) {
-      notFound();
-    }
-    rawResult = data.result;
-  } catch {
-    notFound();
-  }
-
-  const parsed = reportSchema.safeParse(rawResult);
-  if (!parsed.success) {
-    notFound();
-  }
-
-  return <ReportView report={parsed.data} reportId={reportId} />;
+  return (
+    <ReportView
+      report={payload.report}
+      reportId={payload.id}
+      workloads={payload.workloads}
+      backHref="/calculate"
+    />
+  );
 }

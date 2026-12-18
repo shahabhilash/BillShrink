@@ -123,7 +123,7 @@ export function WorkloadForm({ externalDraft = null }: WorkloadFormProps) {
     const localReport = calculate(toEngineWorkloadLines(values.lines));
 
     try {
-      const response = await fetch('/api/report', {
+      const response = await fetch('/api/reports', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(values),
@@ -137,31 +137,35 @@ export function WorkloadForm({ externalDraft = null }: WorkloadFormProps) {
           'error' in errorBody &&
           typeof errorBody.error === 'string'
             ? errorBody.error
-            : 'Unable to generate report right now. Please try again.';
+            : 'Unable to save report right now. Please try again.';
         setSubmitError(message);
         return;
       }
 
       const data: unknown = await response.json();
-      const id =
-        typeof data === 'object' && data !== null && 'id' in data && typeof data.id === 'string'
-          ? data.id
-          : nanoid(10);
+      if (
+        typeof data !== 'object' ||
+        data === null ||
+        !('id' in data) ||
+        typeof data.id !== 'string' ||
+        data.id.length === 0
+      ) {
+        setSubmitError('Report created without a valid ID. Please try again.');
+        return;
+      }
+
       const createdAt =
-        typeof data === 'object' &&
-        data !== null &&
-        'createdAt' in data &&
-        typeof data.createdAt === 'string'
+        'createdAt' in data && typeof data.createdAt === 'string'
           ? data.createdAt
           : new Date().toISOString();
 
       saveTempReport({
-        id,
+        id: data.id,
         createdAt,
         report: localReport,
       });
 
-      router.push('/calculate/results');
+      router.push(`/r/${data.id}`);
     } catch {
       setSubmitError('Network error while contacting the report API. Please try again.');
     }

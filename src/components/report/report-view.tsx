@@ -15,6 +15,7 @@ import {
 } from '@/lib/engine';
 
 import { AlertSignupForm } from './alert-signup-form';
+import { ShareBar } from './share-bar';
 
 const LazySavingsBarChart = dynamic(
   () => import('./savings-bar-chart').then((mod) => mod.SavingsBarChart),
@@ -32,10 +33,24 @@ const LazySavingsBarChart = dynamic(
   },
 );
 
+interface WorkloadVolumeSummary {
+  readonly id: string;
+  readonly requestsPerMonth: number;
+  readonly avgInputTokens: number;
+  readonly avgOutputTokens: number;
+}
+
 interface ReportViewProps {
   report: Report;
   reportId: string;
+  workloads?: readonly WorkloadVolumeSummary[];
   backHref?: string;
+}
+
+function formatCount(value: number): string {
+  return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(
+    value,
+  );
 }
 
 function formatUsd(amount: number): string {
@@ -59,9 +74,15 @@ const TIER_STYLES: Readonly<Record<CapabilityTier, string>> = {
   basic: 'border-slate-300 bg-slate-100 text-slate-800',
 };
 
-export function ReportView({ report, reportId, backHref = '/calculate' }: ReportViewProps) {
+export function ReportView({
+  report,
+  reportId,
+  workloads = [],
+  backHref = '/calculate',
+}: ReportViewProps) {
   const { totals, lines, verdict } = report;
   const savingsPct = formatPercent(totals.monthlySavings, totals.monthlyCurrentCost);
+  const volumeById = new Map(workloads.map((w) => [w.id, w]));
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-10 px-4 py-10 sm:px-6 lg:px-8">
@@ -73,9 +94,12 @@ export function ReportView({ report, reportId, backHref = '/calculate' }: Report
               Edit workloads
             </Link>
           </Button>
-          <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-            Report #{reportId}
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <ShareBar reportId={reportId} annualSavingsUsd={totals.annualSavings} />
+            <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
+              Report #{reportId}
+            </span>
+          </div>
         </div>
 
         <div className="space-y-2">
@@ -255,37 +279,49 @@ export function ReportView({ report, reportId, backHref = '/calculate' }: Report
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {lines.map((line) => (
-                    <tr key={line.id} className="align-top">
-                      <th scope="row" className="px-5 py-4 font-semibold text-foreground">
-                        {line.label}
-                      </th>
-                      <td className="px-5 py-4">
-                        <p className="font-medium text-foreground">{line.currentModelName}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatUsd(line.currentCost)} / mo
-                        </p>
-                      </td>
-                      <td className="px-5 py-4">
-                        <p className="font-medium text-foreground">
-                          {line.recommendedModelName}
-                          {line.routedModelName
-                            ? ` + ${Math.round(ROUTING_EASY_SHARE * 100)}% routed to ${line.routedModelName}`
-                            : ''}
-                          <span className="ml-2 text-xs font-normal text-muted-foreground">
-                            ({formatUsd(line.finalCost)}/mo)
-                          </span>
-                        </p>
-                        <p className="mt-1 max-w-md text-xs text-muted-foreground">{line.reason}</p>
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-right font-semibold text-emerald-800">
-                        {formatUsd(line.totalSavings)}
-                        <p className="text-xs font-normal text-muted-foreground">
-                          {formatPercent(line.totalSavings, line.currentCost)}
-                        </p>
-                      </td>
-                    </tr>
-                  ))}
+                  {lines.map((line) => {
+                    const volume = volumeById.get(line.id);
+                    return (
+                      <tr key={line.id} className="align-top">
+                        <th scope="row" className="px-5 py-4 font-semibold text-foreground">
+                          <p>{line.label}</p>
+                          {volume && (
+                            <p className="mt-1 text-xs font-normal text-muted-foreground">
+                              {formatCount(volume.requestsPerMonth)} req/mo ·{' '}
+                              {formatCount(volume.avgInputTokens)} in /{' '}
+                              {formatCount(volume.avgOutputTokens)} out
+                            </p>
+                          )}
+                        </th>
+                        <td className="px-5 py-4">
+                          <p className="font-medium text-foreground">{line.currentModelName}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {formatUsd(line.currentCost)} / mo
+                          </p>
+                        </td>
+                        <td className="px-5 py-4">
+                          <p className="font-medium text-foreground">
+                            {line.recommendedModelName}
+                            {line.routedModelName
+                              ? ` + ${Math.round(ROUTING_EASY_SHARE * 100)}% routed to ${line.routedModelName}`
+                              : ''}
+                            <span className="ml-2 text-xs font-normal text-muted-foreground">
+                              ({formatUsd(line.finalCost)}/mo)
+                            </span>
+                          </p>
+                          <p className="mt-1 max-w-md text-xs text-muted-foreground">
+                            {line.reason}
+                          </p>
+                        </td>
+                        <td className="whitespace-nowrap px-5 py-4 text-right font-semibold text-emerald-800">
+                          {formatUsd(line.totalSavings)}
+                          <p className="text-xs font-normal text-muted-foreground">
+                            {formatPercent(line.totalSavings, line.currentCost)}
+                          </p>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
