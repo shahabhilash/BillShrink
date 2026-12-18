@@ -32,3 +32,8 @@ npm run test:watch
 ### `tests/schemas.test.ts`
 - Validates `workloadFormSchema` (valid payload + percentage-to-share conversion via `toEngineWorkloadLines`).
 - Rejects unknown model IDs, provider/model mismatches, out-of-range percentages (0–100), and > 10 workload lines.
+
+### `tests/server-guards.test.ts`
+- **`getClientIp`**: verifies `x-forwarded-for`, `x-real-ip`, `cf-connecting-ip`, and `'unknown'` fallback.
+- **`rateLimit`**: mocks the atomic Postgres RPC to verify allow/block transitions, hashed non-PII rate limit keys, and fail-closed error handling.
+- **`spendGuard`**: verifies deterministic `estimateCost`, allows calls within `LLM_DAILY_CAP_USD`, throws typed `DailySpendCapError` when exceeded, and records actual spend via atomic RPC.

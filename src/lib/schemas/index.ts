@@ -1,5 +1,12 @@
 export { serverEnvSchema, type ServerEnv } from './env';
 export {
+  llmSpendRowSchema,
+  rateLimitRpcRowSchema,
+  recordLlmSpendResultSchema,
+  type LlmSpendRow,
+  type RateLimitRpcRow,
+} from './guards';
+export {
   MAX_WORKLOAD_LINES,
   PROVIDER_LABELS,
   PROVIDER_VALUES,
