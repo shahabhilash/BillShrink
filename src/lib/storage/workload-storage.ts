@@ -1,62 +1,15 @@
 import { z } from 'zod';
 
 import type { Report } from '@/lib/engine';
-import { workloadFormSchema, type WorkloadFormValues } from '@/lib/schemas';
+import { reportSchema, workloadFormSchema, type WorkloadFormValues } from '@/lib/schemas';
 
 export const WORKLOAD_STORAGE_KEY = 'billshrink:workload-form:v1';
 export const TEMP_REPORT_STORAGE_KEY = 'billshrink:temp-report:v1';
 
-const leverSavingsSchema = z.object({
-  downgrade: z.number(),
-  routing: z.number(),
-  caching: z.number(),
-  batch: z.number(),
-  meterline: z.number(),
-});
-
-const modelAlternativeSchema = z.object({
-  modelId: z.string(),
-  name: z.string(),
-  provider: z.enum(['openai', 'anthropic', 'google', 'mistral', 'deepseek', 'groq']),
-  tier: z.enum(['frontier', 'strong', 'basic']),
-  monthlyListCost: z.number(),
-  priceDeltaVsRecommended: z.number(),
-  tradeoff: z.string(),
-});
-
-const lineResultSchema = z.object({
-  id: z.string(),
-  label: z.string(),
-  currentModelId: z.string(),
-  currentModelName: z.string(),
-  recommendedModelId: z.string(),
-  recommendedModelName: z.string(),
-  routedModelId: z.string().nullable(),
-  routedModelName: z.string().nullable(),
-  currentCost: z.number(),
-  finalCost: z.number(),
-  totalSavings: z.number(),
-  leverSavings: leverSavingsSchema,
-  alternatives: z.array(modelAlternativeSchema),
-  reason: z.string(),
-});
-
 const storedReportPayloadSchema = z.object({
   id: z.string(),
   createdAt: z.string(),
-  report: z.object({
-    lines: z.array(lineResultSchema),
-    totals: z.object({
-      monthlyCurrentCost: z.number(),
-      monthlyFinalCost: z.number(),
-      monthlySavings: z.number(),
-      annualCurrentCost: z.number(),
-      annualFinalCost: z.number(),
-      annualSavings: z.number(),
-      leverSavings: leverSavingsSchema,
-    }),
-    verdict: z.enum(['high', 'medium', 'low']),
-  }),
+  report: reportSchema,
 });
 
 export interface StoredReportPayload {
