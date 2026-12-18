@@ -17,6 +17,7 @@ import {
   type WorkloadLineInput,
 } from '@/lib/schemas';
 import {
+  WORKLOAD_STORAGE_KEY,
   loadWorkloadDraft,
   saveTempReport,
   saveWorkloadDraft,
@@ -106,7 +107,7 @@ export function WorkloadForm({ externalDraft = null }: WorkloadFormProps) {
       } else if (Array.isArray(values.lines)) {
         // Save raw draft even when a user is mid-edit (e.g. clearing a number input).
         try {
-          window.localStorage.setItem('billshrink:workload-form:v1', JSON.stringify(values));
+          window.localStorage.setItem(WORKLOAD_STORAGE_KEY, JSON.stringify(values));
         } catch {
           // Ignore storage errors.
         }
@@ -120,7 +121,13 @@ export function WorkloadForm({ externalDraft = null }: WorkloadFormProps) {
     setSubmitError(null);
     saveWorkloadDraft(values);
 
-    const localReport = calculate(toEngineWorkloadLines(values.lines));
+    let localReport;
+    try {
+      localReport = calculate(toEngineWorkloadLines(values.lines));
+    } catch {
+      setSubmitError('One or more selected models are unavailable. Please review your lines.');
+      return;
+    }
 
     try {
       const response = await fetch('/api/reports', {

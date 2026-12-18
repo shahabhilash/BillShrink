@@ -1,9 +1,15 @@
 import { nanoid } from 'nanoid';
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 
 import { calculate } from '@/lib/engine';
 import { reportRequestSchema, toEngineWorkloadLines } from '@/lib/schemas';
-import { getSupabaseAdmin } from '@/lib/server';
+import { getClientIp, getSupabaseAdmin, rateLimit } from '@/lib/server';
+
+function getRateLimitPerMin(): number {
+  const parsed = z.coerce.number().int().positive().safeParse(process.env.IP_RATE_LIMIT_PER_MIN);
+  return parsed.success ? parsed.data : 5;
+}
 
 /**
  * Validates the submitted workload lines with Zod, recomputes the entire cost
@@ -29,9 +35,34 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
+  const ip = getClientIp(request.headers);
+  const maxPerMin = getRateLimitPerMin();
+  try {
+    const limitResult = await rateLimit(ip, 'reports', maxPerMin, 60);
+    if (!limitResult.allowed) {
+      return NextResponse.json(
+        { error: 'Too many report requests. Please wait a minute and try again.' },
+        { status: 429 },
+      );
+    }
+  } catch {
+    return NextResponse.json(
+      { error: 'Report storage is temporarily unavailable. Please try again.' },
+      { status: 503 },
+    );
+  }
+
   // Always recompute deterministically on the server — ignore any client-sent cost/result fields.
   const workload = { lines: parsed.data.lines };
-  const result = calculate(toEngineWorkloadLines(workload.lines));
+  let result;
+  try {
+    result = calculate(toEngineWorkloadLines(workload.lines));
+  } catch {
+    return NextResponse.json(
+      { error: 'Unable to calculate report for the provided models.' },
+      { status: 400 },
+    );
+  }
   const id = nanoid(10);
   const createdAt = new Date().toISOString();
 

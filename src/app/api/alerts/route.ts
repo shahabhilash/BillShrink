@@ -45,19 +45,37 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   try {
     const supabase = getSupabaseAdmin();
+    const normalizedEmail = parsed.data.email.toLowerCase();
+    const reportId = parsed.data.reportId ?? null;
     const { error } = await supabase.from('alert_signups').upsert(
       {
-        email: parsed.data.email.toLowerCase(),
-        report_id: parsed.data.reportId ?? null,
+        email: normalizedEmail,
+        report_id: reportId,
       },
       { onConflict: 'email,report_id', ignoreDuplicates: true },
     );
 
     if (error) {
-      return NextResponse.json(
-        { error: 'Could not save your alert signup right now. Please try again.' },
-        { status: 502 },
-      );
+      if (error.code === '23503' && reportId !== null) {
+        const retry = await supabase.from('alert_signups').upsert(
+          {
+            email: normalizedEmail,
+            report_id: null,
+          },
+          { onConflict: 'email,report_id', ignoreDuplicates: true },
+        );
+        if (retry.error) {
+          return NextResponse.json(
+            { error: 'Could not save your alert signup right now. Please try again.' },
+            { status: 502 },
+          );
+        }
+      } else {
+        return NextResponse.json(
+          { error: 'Could not save your alert signup right now. Please try again.' },
+          { status: 502 },
+        );
+      }
     }
   } catch {
     return NextResponse.json(

@@ -71,10 +71,28 @@ export async function POST(request: Request): Promise<NextResponse> {
     });
 
     if (error) {
-      return NextResponse.json(
-        { error: 'Could not save your request right now. Please try again.' },
-        { status: 502 },
-      );
+      // If a stale or temporary reportId fails the FK check, keep the lead without dropping it.
+      if (error.code === '23503' && reportId !== null) {
+        const retry = await supabase.from('leads').insert({
+          id: leadId,
+          email,
+          company,
+          role,
+          spend_band: spendBand,
+          report_id: null,
+        });
+        if (retry.error) {
+          return NextResponse.json(
+            { error: 'Could not save your request right now. Please try again.' },
+            { status: 502 },
+          );
+        }
+      } else {
+        return NextResponse.json(
+          { error: 'Could not save your request right now. Please try again.' },
+          { status: 502 },
+        );
+      }
     }
   } catch {
     return NextResponse.json(
