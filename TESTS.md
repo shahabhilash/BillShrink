@@ -1,0 +1,30 @@
+# TESTS.md
+
+## Run Command
+
+```bash
+npm test
+```
+
+Watch mode:
+
+```bash
+npm run test:watch
+```
+
+## Test Files
+
+### `tests/cost.test.ts`
+- Deterministic token cost calculation (`calculateCostUsd`).
+- Baseline vs. candidate savings calculation (`calculateSavingsUsd`).
+
+### `tests/engine.test.ts`
+- **Current monthly/annual cost math**: verifies exact token pricing against `MODELS`.
+- **Downgrade respects quality tier**: checks `"must stay frontier"` vs `"good enough"` model eligibility and ensures routing is disabled for `"must stay frontier"`.
+- **Caching ignored for replaced model**: confirms caching savings are `0` when downgrade replaces a cache-enabled model with one lacking prompt caching.
+- **Caching math**: validates real cache read/write pricing using the 1-write-per-5-minute-window approximation (`CACHE_WINDOWS_PER_MONTH`).
+- **Batch math**: confirms batch discounts apply strictly to the batchable share of the remaining post-cache cost before the Meterline discount.
+- **Routing math**: validates 60% easy-request routing (`ROUTING_EASY_SHARE`) to the smallest model when quality permits.
+- **No double-counting invariant**: asserts `sum(leverSavings) === currentCost - finalCost` per line and across report totals, plus alternatives count (≤ 3), non-empty reasons, and `"high"` verdict threshold.
+- **Already-efficient setup**: verifies zero optimization savings (`downgrade`, `routing`, `caching`, `batch` all `0`) and `"low"` verdict without inventing savings.
+- **Unknown model handling**: ensures `calculate` throws cleanly for an unrecognized `modelId`.
