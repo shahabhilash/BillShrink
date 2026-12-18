@@ -37,3 +37,10 @@ npm run test:watch
 - **`getClientIp`**: verifies `x-forwarded-for`, `x-real-ip`, `cf-connecting-ip`, and `'unknown'` fallback.
 - **`rateLimit`**: mocks the atomic Postgres RPC to verify allow/block transitions, hashed non-PII rate limit keys, and fail-closed error handling.
 - **`spendGuard`**: verifies deterministic `estimateCost`, allows calls within `LLM_DAILY_CAP_USD`, throws typed `DailySpendCapError` when exceeded, and records actual spend via atomic RPC.
+
+### `tests/intake-schema.test.ts`
+- Valid LLM output parsing and `inferredFields` normalization against `fieldSources`.
+- Rejects malformed/truncated JSON and plain-text outputs.
+- Rejects unknown model IDs, provider/model mismatches, out-of-range percentages, and negative request counts.
+- Rejects descriptions exceeding `1000` characters (`INPUT_TOO_LONG`).
+- Verifies `POST /api/intake` returns typed `AI_UNAVAILABLE` (`503`) cleanly when `GEMINI_API_KEY` is empty so the manual form stays usable with AI off.

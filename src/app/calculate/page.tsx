@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { WorkloadForm } from '@/components/workload/workload-form';
+import { CalculateWorkspace } from '@/components/workload/calculate-workspace';
 
 export const metadata: Metadata = {
   title: 'Calculate LLM Savings — BillShrink',
@@ -18,13 +18,14 @@ export default function CalculatePage() {
           Estimate your LLM bill savings
         </h1>
         <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Add up to 10 workload lines. Calculations run deterministically using verified token
-          pricing with no double-counting across downgrade, routing, caching, batch, and committed
-          discounts. Your draft saves automatically in this browser.
+          Add up to 10 workload lines manually or extract them from plain English. Calculations run
+          deterministically using verified token pricing with no double-counting across downgrade,
+          routing, caching, batch, and committed discounts. Your draft saves automatically in this
+          browser.
         </p>
       </header>
 
-      <WorkloadForm />
+      <CalculateWorkspace />
     </main>
   );
 }

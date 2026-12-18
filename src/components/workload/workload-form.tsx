@@ -40,7 +40,14 @@ function createDefaultLine(): WorkloadLineInput {
   };
 }
 
-export function WorkloadForm() {
+interface WorkloadFormProps {
+  externalDraft?: {
+    readonly version: number;
+    readonly values: WorkloadFormValues;
+  } | null;
+}
+
+export function WorkloadForm({ externalDraft = null }: WorkloadFormProps) {
   const router = useRouter();
   const [hydrated, setHydrated] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -76,6 +83,15 @@ export function WorkloadForm() {
     }
     setHydrated(true);
   }, [reset]);
+
+  // Apply user-confirmed lines from the AI intake review table.
+  useEffect(() => {
+    if (!externalDraft) {
+      return;
+    }
+    reset(externalDraft.values);
+    saveWorkloadDraft(externalDraft.values);
+  }, [externalDraft, reset]);
 
   // Persist every form update to localStorage once initial hydration completes.
   useEffect(() => {

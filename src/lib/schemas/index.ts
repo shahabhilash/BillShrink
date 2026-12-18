@@ -7,6 +7,28 @@ export {
   type RateLimitRpcRow,
 } from './guards';
 export {
+  INTAKE_ERROR_CODES,
+  INTAKE_TRACKED_FIELDS,
+  MAX_INTAKE_CHARS,
+  fieldSourceSchema,
+  fieldSourcesSchema,
+  intakeErrorResponseSchema,
+  intakeLineOutputSchema,
+  intakeLineToFormLine,
+  intakeLlmOutputSchema,
+  intakeRequestSchema,
+  intakeSuccessResponseSchema,
+  intakeTrackedFieldSchema,
+  parseIntakeLlmOutput,
+  type IntakeErrorCode,
+  type IntakeErrorResponse,
+  type IntakeLineOutput,
+  type IntakeLlmOutput,
+  type IntakeRequest,
+  type IntakeTrackedField,
+  type ParseIntakeResult,
+} from './intake';
+export {
   MAX_WORKLOAD_LINES,
   PROVIDER_LABELS,
   PROVIDER_VALUES,
