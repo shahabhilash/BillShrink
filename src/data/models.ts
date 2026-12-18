@@ -1,3 +1,5 @@
+export const PRICING_LAST_CHECKED = '2026-12-18';
+
 export type Provider = 'openai' | 'anthropic' | 'google' | 'mistral' | 'deepseek' | 'groq';
 
 export type ModelSize = 'flagship' | 'mid' | 'smallest';

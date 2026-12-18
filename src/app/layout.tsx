@@ -3,11 +3,38 @@ import { Inter } from 'next/font/google';
 
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'] });
+const inter = Inter({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-inter',
+});
+
+const appUrl =
+  process.env.NEXT_PUBLIC_APP_URL?.trim() && process.env.NEXT_PUBLIC_APP_URL.startsWith('http')
+    ? process.env.NEXT_PUBLIC_APP_URL.trim()
+    : 'http://localhost:3000';
 
 export const metadata: Metadata = {
-  title: 'BillShrink — Free LLM Cost Optimizer',
-  description: 'Deterministic LLM cost analysis and optimization.',
+  metadataBase: new URL(appUrl),
+  title: {
+    default: 'BillShrink — Free LLM Cost Optimizer',
+    template: '%s — BillShrink',
+  },
+  description:
+    'Deterministic LLM cost analysis using verified provider pricing. Zero double-counting across downgrade, routing, caching, batch, and committed discounts.',
+  openGraph: {
+    title: 'BillShrink — Free LLM Cost Optimizer',
+    description:
+      'Model your real API workloads against verified provider pricing with zero double-counting.',
+    type: 'website',
+    siteName: 'BillShrink',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'BillShrink — Free LLM Cost Optimizer',
+    description:
+      'Model your real API workloads against verified provider pricing with zero double-counting.',
+  },
 };
 
 export default function RootLayout({
@@ -16,8 +43,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={inter.className}>{children}</body>
+    <html lang="en" className={inter.variable}>
+      <body className="min-h-screen bg-background font-sans text-foreground antialiased">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+        >
+          Skip to main content
+        </a>
+        {children}
+      </body>
     </html>
   );
 }

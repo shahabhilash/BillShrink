@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function CalculatePage() {
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+    <main id="main-content" className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
       <header className="mb-8 space-y-2">
         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           BillShrink Calculator

@@ -86,7 +86,10 @@ export function ReportView({
   const volumeById = new Map(workloads.map((w) => [w.id, w]));
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-10 px-4 py-10 sm:px-6 lg:px-8">
+    <main
+      id="main-content"
+      className="mx-auto w-full max-w-6xl space-y-10 px-4 py-10 sm:px-6 lg:px-8"
+    >
       <header className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Button asChild variant="ghost" size="sm" className="-ml-3">

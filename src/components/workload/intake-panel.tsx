@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, Loader2, Sparkles, Trash2, X } from 'lucide-react';
 
+import { EXAMPLE_WORKLOAD_DESCRIPTION } from '@/data/demo';
 import { getModelById } from '@/data/models';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,9 +23,6 @@ import {
   type IntakeTrackedField,
   type WorkloadLineInput,
 } from '@/lib/schemas';
-
-const EXAMPLE_DESCRIPTION =
-  'We run a customer support chatbot on GPT-6.3 Astra with ~120,000 requests/month, 2,000 input tokens and 350 output tokens on average. About 60% of the prompt is a repeated FAQ system prefix. We also run nightly document summarisation (~15,000 docs/month on Claude Opus 5.5, fully batchable) where good enough quality is fine.';
 
 const GROUPED_MODELS = getGroupedModels();
 
@@ -54,6 +52,14 @@ export function IntakePanel({ onConfirm }: IntakePanelProps) {
 
   const charCount = description.length;
   const isOverLimit = charCount > MAX_INTAKE_CHARS;
+
+  // Support one-click demo link from `/` (`/calculate?demo=1`) without SSR hydration mismatch.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('demo') === '1') {
+      setDescription(EXAMPLE_WORKLOAD_DESCRIPTION);
+    }
+  }, []);
 
   function isInferred(line: IntakeLineOutput, field: IntakeTrackedField): boolean {
     return line.inferredFields.includes(field) || line.fieldSources[field] === 'inferred';
@@ -208,7 +214,7 @@ export function IntakePanel({ onConfirm }: IntakePanelProps) {
               variant="outline"
               size="sm"
               onClick={() => {
-                setDescription(EXAMPLE_DESCRIPTION);
+                setDescription(EXAMPLE_WORKLOAD_DESCRIPTION);
                 setErrorMessage(null);
               }}
               className="w-fit"
@@ -231,7 +237,7 @@ export function IntakePanel({ onConfirm }: IntakePanelProps) {
                   setErrorMessage(null);
                 }
               }}
-              placeholder={EXAMPLE_DESCRIPTION}
+              placeholder={EXAMPLE_WORKLOAD_DESCRIPTION}
               aria-invalid={isOverLimit}
               aria-describedby="intake-description-hint"
               className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
