@@ -28,3 +28,7 @@ npm run test:watch
 - **No double-counting invariant**: asserts `sum(leverSavings) === currentCost - finalCost` per line and across report totals, plus alternatives count (≤ 3), non-empty reasons, and `"high"` verdict threshold.
 - **Already-efficient setup**: verifies zero optimization savings (`downgrade`, `routing`, `caching`, `batch` all `0`) and `"low"` verdict without inventing savings.
 - **Unknown model handling**: ensures `calculate` throws cleanly for an unrecognized `modelId`.
+
+### `tests/schemas.test.ts`
+- Validates `workloadFormSchema` (valid payload + percentage-to-share conversion via `toEngineWorkloadLines`).
+- Rejects unknown model IDs, provider/model mismatches, out-of-range percentages (0–100), and > 10 workload lines.
