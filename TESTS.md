@@ -52,3 +52,8 @@ npm run test:watch
 - Validates `leadSubmitSchema` (valid payload, invalid email, missing consent, invalid spend band).
 - Verifies honeypot detection (`isHoneypotTriggered`).
 - Confirms HTML escaping and report URL inclusion in `buildReportEmail()`.
+
+### `tests/csv-import.test.ts`
+- Aggregates OpenAI usage CSV rows (including dated snapshot IDs and `input_cached_tokens` prefix share).
+- Aggregates Anthropic usage CSV rows (summing `uncached_input_tokens` + `cache_read_input_tokens`).
+- Returns clear errors for empty files, missing required headers, invalid numbers, and unrecognized-only models.

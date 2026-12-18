@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import type { WorkloadFormValues, WorkloadLineInput } from '@/lib/schemas';
 
+import { CsvImportPanel } from './csv-import-panel';
 import { IntakePanel } from './intake-panel';
 import { WorkloadForm } from './workload-form';
 
@@ -27,13 +28,14 @@ export function CalculateWorkspace() {
   return (
     <div>
       <IntakePanel onConfirm={handleConfirmLines} />
+      <CsvImportPanel onImport={handleConfirmLines} />
 
       {confirmedNotice && (
         <p
           role="status"
           className="mb-4 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
         >
-          Extracted lines loaded into the form below. Review them and click{' '}
+          Workload lines loaded into the form below. Review them and click{' '}
           <strong>Calculate savings</strong> when ready.
         </p>
       )}
