@@ -15,6 +15,7 @@ import {
 } from '@/lib/engine';
 
 import { AlertSignupForm } from './alert-signup-form';
+import { LeadCaptureCard } from './lead-capture-card';
 import { ShareBar } from './share-bar';
 
 const LazySavingsBarChart = dynamic(
@@ -436,28 +437,8 @@ export function ReportView({
         </details>
       </section>
 
-      {/* Call-booking anchor section */}
-      <section
-        id="book-call"
-        aria-label="Committed capacity consultation"
-        className="scroll-mt-8 rounded-xl border border-border bg-muted/40 p-6 sm:p-8"
-      >
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <h2 className="text-xl font-semibold tracking-tight">
-              Ready to lock in committed capacity?
-            </h2>
-            <p className="max-w-xl text-sm text-muted-foreground">
-              Share this report ID (<code className="font-mono text-xs">{reportId}</code>) on your
-              Meterline review call to validate workload routing, caching hit rates, and committed
-              rate cards.
-            </p>
-          </div>
-          <Button asChild variant="default" className="w-fit shrink-0">
-            <Link href={backHref}>Re-run with different assumptions</Link>
-          </Button>
-        </div>
-      </section>
+      {/* Post-results lead capture card (never exposed on public payload) */}
+      <LeadCaptureCard reportId={reportId} monthlySavingsUsd={totals.monthlySavings} />
     </main>
   );
 }

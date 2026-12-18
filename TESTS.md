@@ -47,3 +47,8 @@ npm run test:watch
 
 ### `tests/public-report.test.ts`
 - Proves `toPublicReportPayload()` strictly allowlists public models, volumes, and savings and **never** leaks `email`, `company`, or nested PII fields from raw rows, workloads, or results.
+
+### `tests/leads.test.ts`
+- Validates `leadSubmitSchema` (valid payload, invalid email, missing consent, invalid spend band).
+- Verifies honeypot detection (`isHoneypotTriggered`).
+- Confirms HTML escaping and report URL inclusion in `buildReportEmail()`.
