@@ -114,6 +114,13 @@ export const intakeErrorResponseSchema = z.object({
 export const intakeSuccessResponseSchema = z.object({
   lines: z.array(intakeLineOutputSchema).min(1).max(MAX_WORKLOAD_LINES),
   model: z.string(),
+  fallback: z
+    .object({
+      reason: z.enum(INTAKE_ERROR_CODES),
+      message: z.string(),
+      confidence: z.number().min(0).max(1),
+    })
+    .optional(),
 });
 
 export type IntakeRequest = z.infer<typeof intakeRequestSchema>;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, Loader2, Sparkles, Trash2, X } from 'lucide-react';
+import { Check, Loader2, Trash2, X } from 'lucide-react';
 
 import { EXAMPLE_WORKLOAD_DESCRIPTION } from '@/data/demo';
 import { getModelById } from '@/data/models';
@@ -48,6 +48,7 @@ export function IntakePanel({ onConfirm }: IntakePanelProps) {
   const [description, setDescription] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
   const [reviewLines, setReviewLines] = useState<IntakeLineOutput[] | null>(null);
 
   const charCount = description.length;
@@ -142,6 +143,7 @@ export function IntakePanel({ onConfirm }: IntakePanelProps) {
     }
 
     setErrorMessage(null);
+    setFallbackNotice(null);
     setReviewLines(null);
     setIsLoading(true);
 
@@ -176,6 +178,12 @@ export function IntakePanel({ onConfirm }: IntakePanelProps) {
         return;
       }
 
+      if (parsedSuccess.data.fallback) {
+        const pct = Math.round(parsedSuccess.data.fallback.confidence * 100);
+        setFallbackNotice(
+          `AI parser unavailable (${parsedSuccess.data.fallback.reason}) — used deterministic rule-based parser (${pct}% confidence). Review every "inferred" badge carefully.`,
+        );
+      }
       setReviewLines(parsedSuccess.data.lines);
     } catch {
       setErrorMessage(
@@ -191,6 +199,7 @@ export function IntakePanel({ onConfirm }: IntakePanelProps) {
       return;
     }
     onConfirm(reviewLines.map(intakeLineToFormLine));
+    setFallbackNotice(null);
     setReviewLines(null);
   }
 
@@ -200,10 +209,7 @@ export function IntakePanel({ onConfirm }: IntakePanelProps) {
         <CardHeader className="pb-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
-                Describe your workload (optional)
-              </CardTitle>
+              <CardTitle className="text-lg">Describe your workload (optional)</CardTitle>
               <CardDescription>
                 Paste a plain-English summary and review the extracted lines before calculating.
                 Leave blank to use the manual form below.
@@ -276,10 +282,7 @@ export function IntakePanel({ onConfirm }: IntakePanelProps) {
                   Parsing workload...
                 </>
               ) : (
-                <>
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  Extract workload lines
-                </>
+                'Extract workload lines'
               )}
             </Button>
           </div>
@@ -290,6 +293,14 @@ export function IntakePanel({ onConfirm }: IntakePanelProps) {
         <Card className="border-amber-300/80">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Review extracted lines before calculating</CardTitle>
+            {fallbackNotice && (
+              <p
+                role="status"
+                className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950"
+              >
+                {fallbackNotice}
+              </p>
+            )}
             <CardDescription>
               Fields marked{' '}
               <span className="inline-flex items-center rounded border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-900">

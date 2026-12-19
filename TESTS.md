@@ -57,3 +57,9 @@ npm run test:watch
 - Aggregates OpenAI usage CSV rows (including dated snapshot IDs and `input_cached_tokens` prefix share).
 - Aggregates Anthropic usage CSV rows (summing `uncached_input_tokens` + `cache_read_input_tokens`).
 - Returns clear errors for empty files, missing required headers, invalid numbers, and unrecognized-only models.
+
+### `tests/rule-parser.test.ts`
+- Parses shorthand numbers (`40k`, `1.2M`, `200,000`) and converts day/week/night/month frequencies to `requestsPerMonth`.
+- Resolves model aliases (`gpt-4`, `claude sonnet`, `claude haiku`, `gemini flash`, `deepseek pro`, `mistral large`) and task keywords (`chat`, `extraction`, `summarisation`, `code`, `rag`, `agentic`).
+- Marks omitted token counts and defaults as `"inferred"` (`RULE_PARSER_DEFAULTS`) and scores confidence higher when fields are explicitly stated.
+- Returns `null` when no model, volume, or task signals exist so the UI falls back cleanly to the manual form.

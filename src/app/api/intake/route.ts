@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { calculateCostUsd } from '@/lib/engine';
+import { parseWorkloadByRules } from '@/lib/intake/ruleParser';
 import {
   MAX_INTAKE_CHARS,
   intakeRequestSchema,
@@ -47,6 +48,30 @@ const geminiResponseSchema = z.object({
 
 function errorResponse(code: IntakeErrorCode, message: string, status: number): NextResponse {
   return NextResponse.json({ error: { code, message } }, { status });
+}
+
+function fallbackOrError(
+  description: string,
+  code: IntakeErrorCode,
+  message: string,
+  status: number,
+): NextResponse {
+  const ruleResult = parseWorkloadByRules(description);
+  if (ruleResult) {
+    return NextResponse.json(
+      {
+        lines: ruleResult.lines,
+        model: 'rule-parser-fallback',
+        fallback: {
+          reason: code,
+          message,
+          confidence: ruleResult.confidence,
+        },
+      },
+      { status: 200 },
+    );
+  }
+  return errorResponse(code, message, status);
 }
 
 function getRateLimitPerMin(): number {
@@ -132,13 +157,15 @@ export async function POST(request: Request): Promise<NextResponse> {
     await assertWithinSpendCap(estimatedUsd, { capUsd });
   } catch (err) {
     if (err instanceof DailySpendCapError) {
-      return errorResponse(
+      return fallbackOrError(
+        userDescription,
         'DAILY_CAP_EXCEEDED',
         'Daily AI quota reached. Deterministic cost optimization is still available below, and AI parsing resets at 00:00 UTC.',
         429,
       );
     }
-    return errorResponse(
+    return fallbackOrError(
+      userDescription,
       'AI_UNAVAILABLE',
       'Spend guard is temporarily unavailable. Use the manual calculator below.',
       503,
@@ -174,13 +201,15 @@ export async function POST(request: Request): Promise<NextResponse> {
     });
   } catch (err) {
     if (isAbortOrTimeoutError(err)) {
-      return errorResponse(
+      return fallbackOrError(
+        userDescription,
         'TIMEOUT',
         'AI parsing timed out after 10 seconds. Please retry or use the manual form below.',
         504,
       );
     }
-    return errorResponse(
+    return fallbackOrError(
+      userDescription,
       'UPSTREAM_API_ERROR',
       'Could not reach the AI provider. Please use the manual form below.',
       502,
@@ -188,7 +217,8 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   if (!upstreamResponse.ok) {
-    return errorResponse(
+    return fallbackOrError(
+      userDescription,
       'UPSTREAM_API_ERROR',
       'The AI provider returned an error. Please use the manual form below.',
       502,
@@ -199,7 +229,8 @@ export async function POST(request: Request): Promise<NextResponse> {
   try {
     upstreamJson = await upstreamResponse.json();
   } catch {
-    return errorResponse(
+    return fallbackOrError(
+      userDescription,
       'INVALID_LLM_OUTPUT',
       'The AI provider returned malformed JSON. Please use the manual form below.',
       502,
@@ -208,7 +239,8 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   const parsedEnvelope = geminiResponseSchema.safeParse(upstreamJson);
   if (!parsedEnvelope.success) {
-    return errorResponse(
+    return fallbackOrError(
+      userDescription,
       'INVALID_LLM_OUTPUT',
       'Unexpected response format from the AI provider. Please use the manual form below.',
       502,
@@ -235,7 +267,8 @@ export async function POST(request: Request): Promise<NextResponse> {
       .trim() ?? '';
 
   if (!textOutput) {
-    return errorResponse(
+    return fallbackOrError(
+      userDescription,
       'INVALID_LLM_OUTPUT',
       'The AI provider returned an empty response. Please use the manual form below.',
       502,
@@ -244,7 +277,8 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   const validated = parseIntakeLlmOutput(textOutput);
   if (!validated.ok) {
-    return errorResponse(
+    return fallbackOrError(
+      userDescription,
       'INVALID_LLM_OUTPUT',
       `Could not validate AI output (${validated.reason}). Please use the manual form below.`,
       502,

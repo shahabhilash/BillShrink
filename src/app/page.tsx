@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, ChevronDown, Sparkles } from 'lucide-react';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -143,10 +143,7 @@ export default function HomePage() {
               </Link>
             </Button>
             <Button asChild variant="outline" size="lg" className="w-full sm:w-auto">
-              <Link href="/calculate?demo=1">
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
-                Try one-click demo
-              </Link>
+              <Link href="/calculate?demo=1">Try one-click demo</Link>
             </Button>
           </div>
         </section>

@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, ChevronDown, Sparkles, TrendingDown } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, TrendingDown } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -175,8 +175,7 @@ export function ReportView({
         >
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-200">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="inline-flex items-center rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-200">
                 High savings opportunity
               </span>
               <h2 className="text-2xl font-bold tracking-tight">
