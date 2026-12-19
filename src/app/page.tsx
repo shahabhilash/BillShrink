@@ -1,6 +1,11 @@
 import Link from 'next/link';
-import { ArrowRight, ChevronDown } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
+import { FaqAccordion } from '@/components/landing/faq-accordion';
+import { MockSavingsCard } from '@/components/landing/mock-savings-card';
+import { ScrollReveal } from '@/components/landing/scroll-reveal';
+import { SiteHeader } from '@/components/landing/site-header';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EXAMPLE_WORKLOAD_DESCRIPTION } from '@/data/demo';
@@ -11,7 +16,7 @@ const HOW_IT_WORKS_STEPS = [
     step: '01',
     title: 'Describe or enter workloads',
     description:
-      'Add up to 10 API lines manually or paste a plain-English summary. Review every inferred field before anything runs.',
+      'Add up to 10 API lines manually, import a usage CSV, or paste a plain-English summary. Review every inferred field before anything runs.',
   },
   {
     step: '02',
@@ -77,85 +82,53 @@ const FAQ_ITEMS = [
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="border-b border-border bg-background">
-        <nav
-          aria-label="Primary navigation"
-          className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8"
-        >
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-lg font-bold tracking-tight text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            <span
-              aria-hidden="true"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-slate-900 text-sm font-black text-emerald-400"
-            >
-              B
-            </span>
-            <span>BillShrink</span>
-          </Link>
-
-          <div className="flex items-center gap-4">
-            <Link
-              href="#how-it-works"
-              className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:inline"
-            >
-              How it works
-            </Link>
-            <Link
-              href="#faq"
-              className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:inline"
-            >
-              FAQ
-            </Link>
-            <Button asChild size="sm">
-              <Link href="/calculate">Open calculator</Link>
-            </Button>
-          </div>
-        </nav>
-      </header>
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-background">
+      <SiteHeader />
 
       <main id="main-content" className="flex-1">
-        {/* Hero */}
+        {/* Hero — LCP text renders immediately with zero animation delay */}
         <section
           aria-labelledby="hero-heading"
-          className="mx-auto max-w-6xl px-4 pb-16 pt-16 text-center sm:px-6 sm:pt-24 lg:px-8"
+          className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 pb-16 pt-12 sm:px-6 md:pt-16 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:pb-24 lg:pt-20"
         >
-          <p className="mx-auto mb-4 inline-flex items-center rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-            Free · Deterministic math · No signup required
-          </p>
-          <h1
-            id="hero-heading"
-            className="mx-auto max-w-3xl text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl"
-          >
-            Cut your LLM bill without guessing or hype.
-          </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-base text-muted-foreground sm:text-lg">
-            Model your real API workloads against verified provider pricing, apply sequential cost
-            levers with zero double-counting, and get a shareable report.
-          </p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button asChild size="lg" className="w-full sm:w-auto">
-              <Link href="/calculate">
-                Start free audit
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </Button>
-            <Button asChild variant="outline" size="lg" className="w-full sm:w-auto">
-              <Link href="/calculate?demo=1">Try one-click demo</Link>
-            </Button>
+          <div className="text-center lg:col-span-7 lg:text-left">
+            <Badge variant="secondary" className="mb-4 px-3 py-1 font-medium">
+              Free · Deterministic math · No signup required
+            </Badge>
+            <h1 id="hero-heading" className="font-display text-display font-bold text-foreground">
+              Cut your LLM bill without guessing or hype.
+            </h1>
+            <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg lg:mx-0">
+              Model your real API workloads against verified provider pricing, apply sequential cost
+              levers with zero double-counting, and get a shareable report.
+            </p>
+            <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center lg:justify-start">
+              <Button asChild size="lg" className="w-full sm:w-auto">
+                <Link href="/calculate">
+                  Start free audit
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+              <Button asChild variant="outline" size="lg" className="w-full sm:w-auto">
+                <Link href="/calculate?demo=1">Try one-click demo</Link>
+              </Button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5">
+            <MockSavingsCard />
           </div>
         </section>
 
         {/* One-click demo workload */}
         <section
+          id="demo"
           aria-labelledby="demo-heading"
-          className="mx-auto max-w-4xl px-4 pb-16 sm:px-6 lg:px-8"
+          className="mx-auto max-w-4xl scroll-mt-20 px-4 pb-16 sm:px-6 lg:px-8"
         >
-          <Card className="border-slate-300 bg-slate-50">
+          <Card className="border-border bg-muted/40">
             <CardHeader className="pb-3">
-              <CardTitle id="demo-heading" className="text-lg">
+              <CardTitle id="demo-heading" className="text-lg sm:text-xl">
                 Try this example workload
               </CardTitle>
               <CardDescription>
@@ -163,10 +136,10 @@ export default function HomePage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <blockquote className="rounded-md border border-border bg-background p-4 text-sm leading-relaxed text-foreground">
+              <blockquote className="rounded-md border border-border bg-card p-4 text-sm leading-relaxed text-foreground">
                 &ldquo;{EXAMPLE_WORKLOAD_DESCRIPTION}&rdquo;
               </blockquote>
-              <Button asChild size="sm">
+              <Button asChild size="default" className="w-full sm:w-auto">
                 <Link href="/calculate?demo=1">
                   Load this demo in intake
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -176,43 +149,53 @@ export default function HomePage() {
           </Card>
         </section>
 
-        {/* How it works */}
+        {/* How it works — scroll-revealed once via IntersectionObserver */}
         <section
           id="how-it-works"
           aria-labelledby="how-heading"
-          className="border-t border-border bg-muted/30 py-16"
+          className="scroll-mt-20 border-t border-border bg-muted/30 py-16 lg:py-20"
         >
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <ScrollReveal className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <h2
               id="how-heading"
-              className="text-center text-2xl font-bold tracking-tight sm:text-3xl"
+              className="text-center font-display text-h1 font-bold text-foreground"
             >
               How it works
             </h2>
             <ol className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
               {HOW_IT_WORKS_STEPS.map((item) => (
-                <li key={item.step} className="rounded-lg border border-border bg-card p-6">
-                  <span className="text-xs font-bold tracking-widest text-muted-foreground">
+                <li
+                  key={item.step}
+                  className="rounded-lg border border-border bg-card p-6 shadow-xs"
+                >
+                  <span className="text-xs font-bold tracking-widest text-primary">
                     STEP {item.step}
                   </span>
-                  <h3 className="mt-2 text-lg font-semibold text-foreground">{item.title}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">{item.description}</p>
+                  <h3 className="mt-2 font-display text-h3 font-semibold text-foreground">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {item.description}
+                  </p>
                 </li>
               ))}
             </ol>
-          </div>
+          </ScrollReveal>
         </section>
 
         {/* Mocked social proof */}
         <section
           aria-labelledby="social-proof-heading"
-          className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8"
+          className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20"
         >
           <div className="mb-8 flex flex-col items-center gap-2 text-center">
-            <span className="inline-flex items-center rounded-full border border-amber-300 bg-amber-100 px-3 py-0.5 text-xs font-semibold uppercase tracking-wide text-amber-900">
+            <Badge variant="warning" className="uppercase tracking-wide">
               Mocked for demo
-            </span>
-            <h2 id="social-proof-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">
+            </Badge>
+            <h2
+              id="social-proof-heading"
+              className="font-display text-h1 font-bold text-foreground"
+            >
               What teams would say
             </h2>
             <p className="text-sm text-muted-foreground">
@@ -223,7 +206,7 @@ export default function HomePage() {
             {MOCKED_QUOTES.map((item) => (
               <figure
                 key={item.author}
-                className="flex flex-col justify-between rounded-lg border border-border bg-card p-6"
+                className="flex flex-col justify-between rounded-lg border border-border bg-card p-6 shadow-xs"
               >
                 <blockquote className="text-sm leading-relaxed text-foreground">
                   &ldquo;{item.quote}&rdquo;
@@ -237,34 +220,20 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* FAQ */}
-        <section id="faq" aria-labelledby="faq-heading" className="border-t border-border py-16">
+        {/* FAQ accordion */}
+        <section
+          id="faq"
+          aria-labelledby="faq-heading"
+          className="scroll-mt-20 border-t border-border py-16 lg:py-20"
+        >
           <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <h2
               id="faq-heading"
-              className="mb-8 text-center text-2xl font-bold tracking-tight sm:text-3xl"
+              className="mb-8 text-center font-display text-h1 font-bold text-foreground"
             >
               Frequently asked questions
             </h2>
-            <div className="space-y-3">
-              {FAQ_ITEMS.map((item) => (
-                <details
-                  key={item.question}
-                  className="group rounded-lg border border-border bg-card"
-                >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
-                    <span>{item.question}</span>
-                    <ChevronDown
-                      className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
-                      aria-hidden="true"
-                    />
-                  </summary>
-                  <p className="border-t border-border px-5 py-4 text-sm leading-relaxed text-muted-foreground">
-                    {item.answer}
-                  </p>
-                </details>
-              ))}
-            </div>
+            <FaqAccordion items={FAQ_ITEMS} />
           </div>
         </section>
       </main>

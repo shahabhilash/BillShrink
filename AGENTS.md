@@ -11,3 +11,12 @@ Permanent engineering rules for `billshrink`. Follow these on every task.
 7. **Small focused files**: Keep modules small, single-purpose, and easy to read and test.
 8. **Conventional commits**: Use Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`, `ci:`).
 9. **Protected files**: Never edit `BUILD_LOG.md`, `RETRO.md`, or `CUSTOMER_CONVERSATIONS.md`.
+
+## UI rules
+
+- Mobile-first. Breakpoints: 360, 640, 768, 1024, 1280. No horizontal scroll at 360px.
+- Animate only transform and opacity. No layout-shifting animation (CLS must stay ~0).
+- Respect `prefers-reduced-motion`: disable or shrink all non-essential motion.
+- Use the `motion` library (Framer Motion) via `LazyMotion` + `domAnimation`, imported only in client components that need it. Never animate above-the-fold LCP content with a delay.
+- Touch targets >= 44px, visible focus rings, AA contrast, light + dark theme via CSS variables.
+- Durations 150-400ms, one easing curve across the app. Max one hero animation per screen.
