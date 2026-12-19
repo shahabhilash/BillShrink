@@ -3,11 +3,13 @@
 import { Trash2 } from 'lucide-react';
 import type { FieldErrors, UseFormRegister, UseFormSetValue } from 'react-hook-form';
 
-import { getModelById } from '@/data/models';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
+import { Tooltip } from '@/components/ui/tooltip';
+import { getModelById } from '@/data/models';
 import {
   QUALITY_REQUIREMENT_LABELS,
   QUALITY_REQUIREMENT_VALUES,
@@ -17,8 +19,7 @@ import {
   type WorkloadFormValues,
 } from '@/lib/schemas';
 
-const SELECT_CLASSES =
-  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+import { TokenHelpPopover } from './token-help-popover';
 
 const GROUPED_MODELS = getGroupedModels();
 
@@ -36,7 +37,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
     return null;
   }
   return (
-    <p id={id} role="alert" className="text-xs font-medium text-destructive">
+    <p id={id} role="alert" className="animate-shake-once text-xs font-medium text-destructive">
       {message}
     </p>
   );
@@ -103,9 +104,8 @@ export function WorkloadLineCard({
 
           <div className="space-y-1.5">
             <Label htmlFor={`${prefix}-model`}>Current model</Label>
-            <select
+            <Select
               id={`${prefix}-model`}
-              className={SELECT_CLASSES}
               aria-invalid={Boolean(lineErrors?.modelId || lineErrors?.provider)}
               aria-describedby={
                 lineErrors?.modelId || lineErrors?.provider ? `${prefix}-model-error` : undefined
@@ -122,7 +122,7 @@ export function WorkloadLineCard({
                   ))}
                 </optgroup>
               ))}
-            </select>
+            </Select>
             <FieldError
               id={`${prefix}-model-error`}
               message={lineErrors?.modelId?.message ?? lineErrors?.provider?.message}
@@ -157,7 +157,17 @@ export function WorkloadLineCard({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor={`${prefix}-input-tokens`}>Avg input tokens / call</Label>
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <Tooltip content="Include system instructions, history, and retrieved docs.">
+                <Label
+                  htmlFor={`${prefix}-input-tokens`}
+                  className="cursor-help underline decoration-dotted underline-offset-4"
+                >
+                  Avg input tokens
+                </Label>
+              </Tooltip>
+              <TokenHelpPopover />
+            </div>
             <Input
               id={`${prefix}-input-tokens`}
               type="number"
@@ -173,7 +183,7 @@ export function WorkloadLineCard({
               {...register(`lines.${index}.avgInputTokens`)}
             />
             <p id={`${prefix}-input-tokens-hint`} className="text-xs text-muted-foreground">
-              ~4 chars/token (~750 words per 1,000 tokens), including system prompt.
+              ~4 chars/token (~750 words per 1,000 tokens).
             </p>
             <FieldError
               id={`${prefix}-input-tokens-error`}
@@ -182,7 +192,14 @@ export function WorkloadLineCard({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor={`${prefix}-output-tokens`}>Avg output tokens / call</Label>
+            <Tooltip content="Generated response length, including reasoning tokens if enabled.">
+              <Label
+                htmlFor={`${prefix}-output-tokens`}
+                className="cursor-help underline decoration-dotted underline-offset-4"
+              >
+                Avg output tokens
+              </Label>
+            </Tooltip>
             <Input
               id={`${prefix}-output-tokens`}
               type="number"
@@ -198,7 +215,7 @@ export function WorkloadLineCard({
               {...register(`lines.${index}.avgOutputTokens`)}
             />
             <p id={`${prefix}-output-tokens-hint`} className="text-xs text-muted-foreground">
-              Generated reply length (include reasoning tokens if enabled).
+              Average reply tokens per call.
             </p>
             <FieldError
               id={`${prefix}-output-tokens-error`}
@@ -210,9 +227,8 @@ export function WorkloadLineCard({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1.5">
             <Label htmlFor={`${prefix}-task`}>Task type</Label>
-            <select
+            <Select
               id={`${prefix}-task`}
-              className={SELECT_CLASSES}
               aria-invalid={Boolean(lineErrors?.taskType)}
               {...register(`lines.${index}.taskType`)}
             >
@@ -221,15 +237,14 @@ export function WorkloadLineCard({
                   {TASK_TYPE_LABELS[task]}
                 </option>
               ))}
-            </select>
+            </Select>
             <FieldError id={`${prefix}-task-error`} message={lineErrors?.taskType?.message} />
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor={`${prefix}-quality`}>Quality requirement</Label>
-            <select
+            <Select
               id={`${prefix}-quality`}
-              className={SELECT_CLASSES}
               aria-invalid={Boolean(lineErrors?.qualityRequirement)}
               {...register(`lines.${index}.qualityRequirement`)}
             >
@@ -238,7 +253,7 @@ export function WorkloadLineCard({
                   {QUALITY_REQUIREMENT_LABELS[quality]}
                 </option>
               ))}
-            </select>
+            </Select>
             <FieldError
               id={`${prefix}-quality-error`}
               message={lineErrors?.qualityRequirement?.message}
@@ -263,7 +278,7 @@ export function WorkloadLineCard({
               {...register(`lines.${index}.repeatedPrefixPct`)}
             />
             <p id={`${prefix}-prefix-pct-hint`} className="text-xs text-muted-foreground">
-              Shared system prompt / docs eligible for caching (0–100).
+              Cacheable prefix share (0–100).
             </p>
             <FieldError
               id={`${prefix}-prefix-pct-error`}
@@ -287,7 +302,7 @@ export function WorkloadLineCard({
               {...register(`lines.${index}.batchablePct`)}
             />
             <p id={`${prefix}-batch-pct-hint`} className="text-xs text-muted-foreground">
-              Calls that can wait up to 24h via Batch API (0–100).
+              Calls able to wait 24h (0–100).
             </p>
             <FieldError
               id={`${prefix}-batch-pct-error`}

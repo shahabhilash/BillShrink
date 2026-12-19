@@ -99,7 +99,7 @@ export function MockSavingsCard() {
         <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
           Estimated annual savings
         </p>
-        <p className="font-display text-3xl font-bold tabular-nums tracking-tight text-foreground">
+        <p className="font-display text-3xl font-bold tracking-tight tabular-nums text-foreground">
           {formatUsd(animatedAnnual)}
           <span className="ml-1 text-sm font-normal text-muted-foreground">/yr</span>
         </p>
@@ -130,3 +130,4 @@ export function MockSavingsCard() {
     </div>
   );
 }
+

@@ -2,13 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import { Check, Loader2, Trash2, X } from 'lucide-react';
+import { LazyMotion, domAnimation, m, useReducedMotion } from 'motion/react';
 
-import { EXAMPLE_WORKLOAD_DESCRIPTION } from '@/data/demo';
-import { getModelById } from '@/data/models';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EXAMPLE_WORKLOAD_DESCRIPTION } from '@/data/demo';
+import { getModelById } from '@/data/models';
+import { MOTION_EASE, staggerContainerVariants, staggerItemVariants } from '@/lib/motion';
 import {
   MAX_INTAKE_CHARS,
   QUALITY_REQUIREMENT_LABELS,
@@ -26,8 +29,15 @@ import {
 
 const GROUPED_MODELS = getGroupedModels();
 
+const LOADING_MESSAGES = [
+  'Reading your workload description...',
+  'Matching models to the verified pricing registry...',
+  'Extracting volumes, token hints, and caching share...',
+  'Validating every extracted field...',
+] as const;
+
 const COMPACT_SELECT =
-  'h-9 w-full min-w-[140px] rounded-md border border-input bg-background px-2 text-xs ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1';
+  'h-10 w-full min-w-[140px] rounded-md border border-input bg-background px-2 text-xs text-foreground ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1';
 
 interface IntakePanelProps {
   onConfirm: (lines: WorkloadLineInput[]) => void;
@@ -38,7 +48,7 @@ function InferredBadge({ show }: { show: boolean }) {
     return null;
   }
   return (
-    <span className="ml-1 inline-flex items-center rounded border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-900">
+    <span className="animate-badge-pulse-once ml-1 inline-flex items-center rounded border border-warning/40 bg-warning-subtle px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-warning">
       inferred
     </span>
   );
@@ -47,9 +57,22 @@ function InferredBadge({ show }: { show: boolean }) {
 export function IntakePanel({ onConfirm }: IntakePanelProps) {
   const [description, setDescription] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingMsgIdx, setLoadingMsgIdx] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
   const [reviewLines, setReviewLines] = useState<IntakeLineOutput[] | null>(null);
+  const shouldReduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!isLoading) {
+      setLoadingMsgIdx(0);
+      return;
+    }
+    const interval = window.setInterval(() => {
+      setLoadingMsgIdx((prev) => (prev + 1) % LOADING_MESSAGES.length);
+    }, 1800);
+    return () => window.clearInterval(interval);
+  }, [isLoading]);
 
   const charCount = description.length;
   const isOverLimit = charCount > MAX_INTAKE_CHARS;
@@ -289,258 +312,289 @@ export function IntakePanel({ onConfirm }: IntakePanelProps) {
         </CardContent>
       </Card>
 
-      {reviewLines && (
-        <Card className="border-amber-300/80">
+      {isLoading && (
+        <Card role="status" aria-live="polite" className="border-border">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Review extracted lines before calculating</CardTitle>
-            {fallbackNotice && (
-              <p
-                role="status"
-                className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950"
-              >
-                {fallbackNotice}
-              </p>
-            )}
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+              <span>{LOADING_MESSAGES[loadingMsgIdx]}</span>
+            </CardTitle>
             <CardDescription>
-              Fields marked{' '}
-              <span className="inline-flex items-center rounded border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-900">
-                inferred
-              </span>{' '}
-              were assumed because they were not stated in your description. Edit any value to
-              confirm it, then load lines into the calculator below.
+              All extracted values will be shown for your review before anything calculates.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border text-muted-foreground">
-                    <th className="pb-2 pr-3 font-medium">Label</th>
-                    <th className="pb-2 pr-3 font-medium">Model</th>
-                    <th className="pb-2 pr-3 font-medium">Requests/mo</th>
-                    <th className="pb-2 pr-3 font-medium">In tok</th>
-                    <th className="pb-2 pr-3 font-medium">Out tok</th>
-                    <th className="pb-2 pr-3 font-medium">Task</th>
-                    <th className="pb-2 pr-3 font-medium">Quality</th>
-                    <th className="pb-2 pr-3 font-medium">Prefix %</th>
-                    <th className="pb-2 pr-3 font-medium">Batch %</th>
-                    <th className="pb-2 font-medium">
-                      <span className="sr-only">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {reviewLines.map((line, index) => (
-                    <tr key={`${line.modelId}-${index}`} className="align-top">
-                      <td className="py-2.5 pr-3">
-                        <Input
-                          aria-label={`Extracted line ${index + 1} label`}
-                          className="h-9 min-w-[120px] text-xs"
-                          value={line.label ?? ''}
-                          onChange={(e) => updateReviewLine(index, 'label', e.target.value)}
-                        />
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        <select
-                          aria-label={`Extracted line ${index + 1} model`}
-                          className={COMPACT_SELECT}
-                          value={line.modelId}
-                          onChange={(e) => handleModelChange(index, e.target.value)}
-                        >
-                          {GROUPED_MODELS.map((group) => (
-                            <optgroup key={group.provider} label={group.label}>
-                              {group.models.map((model) => (
-                                <option key={model.id} value={model.id}>
-                                  {model.name}
-                                </option>
-                              ))}
-                            </optgroup>
-                          ))}
-                        </select>
-                        <div className="mt-1">
-                          <InferredBadge
-                            show={isInferred(line, 'modelId') || isInferred(line, 'provider')}
-                          />
-                        </div>
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        <Input
-                          aria-label={`Extracted line ${index + 1} requests per month`}
-                          type="number"
-                          min={1}
-                          className="h-9 w-24 text-xs"
-                          value={line.requestsPerMonth}
-                          onChange={(e) =>
-                            updateReviewLine(
-                              index,
-                              'requestsPerMonth',
-                              Math.max(1, Number(e.target.value) || 1),
-                            )
-                          }
-                        />
-                        <div className="mt-1">
-                          <InferredBadge show={isInferred(line, 'requestsPerMonth')} />
-                        </div>
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        <Input
-                          aria-label={`Extracted line ${index + 1} average input tokens`}
-                          type="number"
-                          min={1}
-                          className="h-9 w-20 text-xs"
-                          value={line.avgInputTokens}
-                          onChange={(e) =>
-                            updateReviewLine(
-                              index,
-                              'avgInputTokens',
-                              Math.max(1, Number(e.target.value) || 1),
-                            )
-                          }
-                        />
-                        <div className="mt-1">
-                          <InferredBadge show={isInferred(line, 'avgInputTokens')} />
-                        </div>
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        <Input
-                          aria-label={`Extracted line ${index + 1} average output tokens`}
-                          type="number"
-                          min={1}
-                          className="h-9 w-20 text-xs"
-                          value={line.avgOutputTokens}
-                          onChange={(e) =>
-                            updateReviewLine(
-                              index,
-                              'avgOutputTokens',
-                              Math.max(1, Number(e.target.value) || 1),
-                            )
-                          }
-                        />
-                        <div className="mt-1">
-                          <InferredBadge show={isInferred(line, 'avgOutputTokens')} />
-                        </div>
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        <select
-                          aria-label={`Extracted line ${index + 1} task type`}
-                          className={COMPACT_SELECT}
-                          value={line.taskType}
-                          onChange={(e) =>
-                            updateReviewLine(
-                              index,
-                              'taskType',
-                              e.target.value as IntakeLineOutput['taskType'],
-                            )
-                          }
-                        >
-                          {TASK_TYPE_VALUES.map((task) => (
-                            <option key={task} value={task}>
-                              {TASK_TYPE_LABELS[task]}
-                            </option>
-                          ))}
-                        </select>
-                        <div className="mt-1">
-                          <InferredBadge show={isInferred(line, 'taskType')} />
-                        </div>
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        <select
-                          aria-label={`Extracted line ${index + 1} quality requirement`}
-                          className={COMPACT_SELECT}
-                          value={line.qualityRequirement}
-                          onChange={(e) =>
-                            updateReviewLine(
-                              index,
-                              'qualityRequirement',
-                              e.target.value as IntakeLineOutput['qualityRequirement'],
-                            )
-                          }
-                        >
-                          {QUALITY_REQUIREMENT_VALUES.map((quality) => (
-                            <option key={quality} value={quality}>
-                              {QUALITY_REQUIREMENT_LABELS[quality]}
-                            </option>
-                          ))}
-                        </select>
-                        <div className="mt-1">
-                          <InferredBadge show={isInferred(line, 'qualityRequirement')} />
-                        </div>
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        <Input
-                          aria-label={`Extracted line ${index + 1} repeated prefix percent`}
-                          type="number"
-                          min={0}
-                          max={100}
-                          className="h-9 w-16 text-xs"
-                          value={line.repeatedPrefixPct}
-                          onChange={(e) =>
-                            updateReviewLine(
-                              index,
-                              'repeatedPrefixPct',
-                              Math.min(100, Math.max(0, Number(e.target.value) || 0)),
-                            )
-                          }
-                        />
-                        <div className="mt-1">
-                          <InferredBadge show={isInferred(line, 'repeatedPrefixPct')} />
-                        </div>
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        <Input
-                          aria-label={`Extracted line ${index + 1} batchable percent`}
-                          type="number"
-                          min={0}
-                          max={100}
-                          className="h-9 w-16 text-xs"
-                          value={line.batchablePct}
-                          onChange={(e) =>
-                            updateReviewLine(
-                              index,
-                              'batchablePct',
-                              Math.min(100, Math.max(0, Number(e.target.value) || 0)),
-                            )
-                          }
-                        />
-                        <div className="mt-1">
-                          <InferredBadge show={isInferred(line, 'batchablePct')} />
-                        </div>
-                      </td>
-                      <td className="py-2.5">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Remove extracted line ${index + 1}`}
-                          onClick={() => removeReviewLine(index)}
-                          className="h-9 w-9 text-muted-foreground hover:text-destructive"
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Button type="button" size="sm" onClick={handleConfirm}>
-                <Check className="h-4 w-4" aria-hidden="true" />
-                Confirm &amp; load into form
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setReviewLines(null)}
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-                Discard
-              </Button>
-            </div>
+          <CardContent className="space-y-3">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-3/4" />
           </CardContent>
         </Card>
+      )}
+
+      {reviewLines && (
+        <LazyMotion features={domAnimation}>
+          <Card className="border-warning/50">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Review extracted lines before calculating</CardTitle>
+              {fallbackNotice && (
+                <p
+                  role="status"
+                  className="rounded-md border border-warning/40 bg-warning-subtle px-3 py-2 text-xs text-warning"
+                >
+                  {fallbackNotice}
+                </p>
+              )}
+              <CardDescription>
+                Fields marked{' '}
+                <span className="inline-flex items-center rounded border border-warning/40 bg-warning-subtle px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-warning">
+                  inferred
+                </span>{' '}
+                were assumed because they were not stated in your description. Edit any value to
+                confirm it, then load lines into the calculator below.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[820px] border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-border text-muted-foreground">
+                      <th className="pb-2 pr-3 font-medium">Label</th>
+                      <th className="pb-2 pr-3 font-medium">Model</th>
+                      <th className="pb-2 pr-3 font-medium">Requests/mo</th>
+                      <th className="pb-2 pr-3 font-medium">In tok</th>
+                      <th className="pb-2 pr-3 font-medium">Out tok</th>
+                      <th className="pb-2 pr-3 font-medium">Task</th>
+                      <th className="pb-2 pr-3 font-medium">Quality</th>
+                      <th className="pb-2 pr-3 font-medium">Prefix %</th>
+                      <th className="pb-2 pr-3 font-medium">Batch %</th>
+                      <th className="pb-2 font-medium">
+                        <span className="sr-only">Actions</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <m.tbody
+                    initial={shouldReduceMotion ? false : 'hidden'}
+                    animate="visible"
+                    variants={staggerContainerVariants}
+                    className="divide-y divide-border"
+                  >
+                    {reviewLines.map((line, index) => (
+                      <m.tr
+                        key={`${line.modelId}-${index}`}
+                        variants={shouldReduceMotion ? undefined : staggerItemVariants}
+                        transition={{ duration: 0.22, ease: MOTION_EASE }}
+                        className="align-top"
+                      >
+                        <td className="py-2.5 pr-3">
+                          <Input
+                            aria-label={`Extracted line ${index + 1} label`}
+                            className="h-9 min-w-[120px] text-xs"
+                            value={line.label ?? ''}
+                            onChange={(e) => updateReviewLine(index, 'label', e.target.value)}
+                          />
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <select
+                            aria-label={`Extracted line ${index + 1} model`}
+                            className={COMPACT_SELECT}
+                            value={line.modelId}
+                            onChange={(e) => handleModelChange(index, e.target.value)}
+                          >
+                            {GROUPED_MODELS.map((group) => (
+                              <optgroup key={group.provider} label={group.label}>
+                                {group.models.map((model) => (
+                                  <option key={model.id} value={model.id}>
+                                    {model.name}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            ))}
+                          </select>
+                          <div className="mt-1">
+                            <InferredBadge
+                              show={isInferred(line, 'modelId') || isInferred(line, 'provider')}
+                            />
+                          </div>
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <Input
+                            aria-label={`Extracted line ${index + 1} requests per month`}
+                            type="number"
+                            min={1}
+                            className="h-9 w-24 text-xs"
+                            value={line.requestsPerMonth}
+                            onChange={(e) =>
+                              updateReviewLine(
+                                index,
+                                'requestsPerMonth',
+                                Math.max(1, Number(e.target.value) || 1),
+                              )
+                            }
+                          />
+                          <div className="mt-1">
+                            <InferredBadge show={isInferred(line, 'requestsPerMonth')} />
+                          </div>
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <Input
+                            aria-label={`Extracted line ${index + 1} average input tokens`}
+                            type="number"
+                            min={1}
+                            className="h-9 w-20 text-xs"
+                            value={line.avgInputTokens}
+                            onChange={(e) =>
+                              updateReviewLine(
+                                index,
+                                'avgInputTokens',
+                                Math.max(1, Number(e.target.value) || 1),
+                              )
+                            }
+                          />
+                          <div className="mt-1">
+                            <InferredBadge show={isInferred(line, 'avgInputTokens')} />
+                          </div>
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <Input
+                            aria-label={`Extracted line ${index + 1} average output tokens`}
+                            type="number"
+                            min={1}
+                            className="h-9 w-20 text-xs"
+                            value={line.avgOutputTokens}
+                            onChange={(e) =>
+                              updateReviewLine(
+                                index,
+                                'avgOutputTokens',
+                                Math.max(1, Number(e.target.value) || 1),
+                              )
+                            }
+                          />
+                          <div className="mt-1">
+                            <InferredBadge show={isInferred(line, 'avgOutputTokens')} />
+                          </div>
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <select
+                            aria-label={`Extracted line ${index + 1} task type`}
+                            className={COMPACT_SELECT}
+                            value={line.taskType}
+                            onChange={(e) =>
+                              updateReviewLine(
+                                index,
+                                'taskType',
+                                e.target.value as IntakeLineOutput['taskType'],
+                              )
+                            }
+                          >
+                            {TASK_TYPE_VALUES.map((task) => (
+                              <option key={task} value={task}>
+                                {TASK_TYPE_LABELS[task]}
+                              </option>
+                            ))}
+                          </select>
+                          <div className="mt-1">
+                            <InferredBadge show={isInferred(line, 'taskType')} />
+                          </div>
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <select
+                            aria-label={`Extracted line ${index + 1} quality requirement`}
+                            className={COMPACT_SELECT}
+                            value={line.qualityRequirement}
+                            onChange={(e) =>
+                              updateReviewLine(
+                                index,
+                                'qualityRequirement',
+                                e.target.value as IntakeLineOutput['qualityRequirement'],
+                              )
+                            }
+                          >
+                            {QUALITY_REQUIREMENT_VALUES.map((quality) => (
+                              <option key={quality} value={quality}>
+                                {QUALITY_REQUIREMENT_LABELS[quality]}
+                              </option>
+                            ))}
+                          </select>
+                          <div className="mt-1">
+                            <InferredBadge show={isInferred(line, 'qualityRequirement')} />
+                          </div>
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <Input
+                            aria-label={`Extracted line ${index + 1} repeated prefix percent`}
+                            type="number"
+                            min={0}
+                            max={100}
+                            className="h-9 w-16 text-xs"
+                            value={line.repeatedPrefixPct}
+                            onChange={(e) =>
+                              updateReviewLine(
+                                index,
+                                'repeatedPrefixPct',
+                                Math.min(100, Math.max(0, Number(e.target.value) || 0)),
+                              )
+                            }
+                          />
+                          <div className="mt-1">
+                            <InferredBadge show={isInferred(line, 'repeatedPrefixPct')} />
+                          </div>
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <Input
+                            aria-label={`Extracted line ${index + 1} batchable percent`}
+                            type="number"
+                            min={0}
+                            max={100}
+                            className="h-9 w-16 text-xs"
+                            value={line.batchablePct}
+                            onChange={(e) =>
+                              updateReviewLine(
+                                index,
+                                'batchablePct',
+                                Math.min(100, Math.max(0, Number(e.target.value) || 0)),
+                              )
+                            }
+                          />
+                          <div className="mt-1">
+                            <InferredBadge show={isInferred(line, 'batchablePct')} />
+                          </div>
+                        </td>
+                        <td className="py-2.5">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Remove extracted line ${index + 1}`}
+                            onClick={() => removeReviewLine(index)}
+                            className="h-9 w-9 text-muted-foreground hover:text-destructive"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </Button>
+                        </td>
+                      </m.tr>
+                    ))}
+                  </m.tbody>
+                </table>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <Button type="button" size="sm" onClick={handleConfirm}>
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  Confirm &amp; load into form
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setReviewLines(null)}
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                  Discard
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </LazyMotion>
       )}
     </section>
   );

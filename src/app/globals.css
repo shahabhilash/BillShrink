@@ -100,6 +100,48 @@
   }
 }
 
+@keyframes badge-pulse-once {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes shake-once {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+.animate-badge-pulse-once {
+  animation: badge-pulse-once 380ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+
+.animate-shake-once {
+  animation: shake-once 280ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

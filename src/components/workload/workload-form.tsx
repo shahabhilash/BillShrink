@@ -4,11 +4,13 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Calculator, Loader2, Plus } from 'lucide-react';
+import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from 'motion/react';
 import { nanoid } from 'nanoid';
 import { useFieldArray, useForm } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { calculate } from '@/lib/engine';
+import { resolveFadeUpVariants } from '@/lib/motion';
 import {
   MAX_WORKLOAD_LINES,
   toEngineWorkloadLines,
@@ -41,15 +43,67 @@ function createDefaultLine(): WorkloadLineInput {
   };
 }
 
+function computeCompleteness(values: Partial<WorkloadFormValues>): number {
+  const lines = values.lines;
+  if (!Array.isArray(lines) || lines.length === 0) {
+    return 0;
+  }
+
+  let totalFields = 0;
+  let filledFields = 0;
+
+  for (const line of lines) {
+    if (!line) {
+      continue;
+    }
+    const checks = [
+      Boolean(line.modelId),
+      Boolean(line.provider),
+      Number(line.requestsPerMonth) >= 1,
+      Number(line.avgInputTokens) >= 1,
+      Number(line.avgOutputTokens) >= 1,
+      Boolean(line.taskType),
+      Boolean(line.qualityRequirement),
+      line.repeatedPrefixPct !== undefined &&
+        Number.isFinite(Number(line.repeatedPrefixPct)) &&
+        Number(line.repeatedPrefixPct) >= 0 &&
+        Number(line.repeatedPrefixPct) <= 100,
+      line.batchablePct !== undefined &&
+        Number.isFinite(Number(line.batchablePct)) &&
+        Number(line.batchablePct) >= 0 &&
+        Number(line.batchablePct) <= 100,
+    ];
+    totalFields += checks.length;
+    filledFields += checks.filter(Boolean).length;
+  }
+
+  if (totalFields === 0) {
+    return 0;
+  }
+  return Math.round((filledFields / totalFields) * 100);
+}
+
 interface WorkloadFormProps {
+  formId?: string;
   externalDraft?: {
     readonly version: number;
     readonly values: WorkloadFormValues;
   } | null;
+  onStatusChange?: (status: {
+    progressPct: number;
+    lineCount: number;
+    isSubmitting: boolean;
+  }) => void;
 }
 
-export function WorkloadForm({ externalDraft = null }: WorkloadFormProps) {
+export function WorkloadForm({
+  formId = 'workload-form',
+  externalDraft = null,
+  onStatusChange,
+}: WorkloadFormProps) {
   const router = useRouter();
+  const shouldReduceMotion = useReducedMotion();
+  const cardVariants = resolveFadeUpVariants(shouldReduceMotion);
   const [hydrated, setHydrated] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -85,7 +139,7 @@ export function WorkloadForm({ externalDraft = null }: WorkloadFormProps) {
     setHydrated(true);
   }, [reset]);
 
-  // Apply user-confirmed lines from the AI intake review table.
+  // Apply user-confirmed lines from AI intake or CSV import.
   useEffect(() => {
     if (!externalDraft) {
       return;
@@ -94,18 +148,29 @@ export function WorkloadForm({ externalDraft = null }: WorkloadFormProps) {
     saveWorkloadDraft(externalDraft.values);
   }, [externalDraft, reset]);
 
-  // Persist every form update to localStorage once initial hydration completes.
+  // Persist every form update to localStorage and report progress once hydrated.
   useEffect(() => {
     if (!hydrated) {
       return;
     }
 
+    onStatusChange?.({
+      progressPct: computeCompleteness(form.getValues()),
+      lineCount: fields.length,
+      isSubmitting,
+    });
+
     const subscription = watch((values) => {
+      onStatusChange?.({
+        progressPct: computeCompleteness(values as Partial<WorkloadFormValues>),
+        lineCount: Array.isArray(values.lines) ? values.lines.length : fields.length,
+        isSubmitting,
+      });
+
       const parsed = workloadFormSchema.safeParse(values);
       if (parsed.success) {
         saveWorkloadDraft(parsed.data);
       } else if (Array.isArray(values.lines)) {
-        // Save raw draft even when a user is mid-edit (e.g. clearing a number input).
         try {
           window.localStorage.setItem(WORKLOAD_STORAGE_KEY, JSON.stringify(values));
         } catch {
@@ -115,7 +180,7 @@ export function WorkloadForm({ externalDraft = null }: WorkloadFormProps) {
     });
 
     return () => subscription.unsubscribe();
-  }, [hydrated, watch]);
+  }, [hydrated, watch, fields.length, isSubmitting, onStatusChange, form]);
 
   async function onSubmit(values: WorkloadFormValues): Promise<void> {
     setSubmitError(null);
@@ -179,23 +244,34 @@ export function WorkloadForm({ externalDraft = null }: WorkloadFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
-      <div className="space-y-4">
-        {fields.map((field, index) => (
-          <WorkloadLineCard
-            key={field.id}
-            index={index}
-            canRemove={fields.length > 1}
-            onRemove={() => remove(index)}
-            register={register}
-            setValue={setValue}
-            errors={errors.lines}
-          />
-        ))}
-      </div>
+    <form id={formId} onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
+      <LazyMotion features={domAnimation}>
+        <div className="space-y-4">
+          <AnimatePresence initial={false}>
+            {fields.map((field, index) => (
+              <m.div
+                key={field.id}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                variants={cardVariants}
+              >
+                <WorkloadLineCard
+                  index={index}
+                  canRemove={fields.length > 1}
+                  onRemove={() => remove(index)}
+                  register={register}
+                  setValue={setValue}
+                  errors={errors.lines}
+                />
+              </m.div>
+            ))}
+          </AnimatePresence>
+        </div>
+      </LazyMotion>
 
       {errors.lines?.root?.message && (
-        <p role="alert" className="text-sm font-medium text-destructive">
+        <p role="alert" className="animate-shake-once text-sm font-medium text-destructive">
           {errors.lines.root.message}
         </p>
       )}
@@ -203,13 +279,13 @@ export function WorkloadForm({ externalDraft = null }: WorkloadFormProps) {
       {submitError && (
         <div
           role="alert"
-          className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          className="animate-shake-once rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
           {submitError}
         </div>
       )}
 
-      <div className="flex flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
         <div className="flex flex-wrap items-center gap-3">
           <Button
             type="button"
@@ -225,7 +301,7 @@ export function WorkloadForm({ externalDraft = null }: WorkloadFormProps) {
           </span>
         </div>
 
-        <Button type="submit" size="lg" disabled={isSubmitting} className="w-full sm:w-auto">
+        <Button type="submit" size="lg" disabled={isSubmitting} className="hidden lg:inline-flex">
           {isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

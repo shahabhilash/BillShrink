@@ -95,7 +95,10 @@ export default function HomePage() {
             <Badge variant="secondary" className="mb-4 px-3 py-1 font-medium">
               Free · Deterministic math · No signup required
             </Badge>
-            <h1 id="hero-heading" className="font-display text-display font-bold text-foreground">
+            <h1
+              id="hero-heading"
+              className="font-display text-display font-bold text-foreground"
+            >
               Cut your LLM bill without guessing or hype.
             </h1>
             <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg lg:mx-0">
@@ -124,7 +127,7 @@ export default function HomePage() {
         <section
           id="demo"
           aria-labelledby="demo-heading"
-          className="mx-auto max-w-4xl scroll-mt-20 px-4 pb-16 sm:px-6 lg:px-8"
+          className="scroll-mt-20 mx-auto max-w-4xl px-4 pb-16 sm:px-6 lg:px-8"
         >
           <Card className="border-border bg-muted/40">
             <CardHeader className="pb-3">
