@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useReducedMotion } from 'motion/react';
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion';
 
 interface AnimatedUsdProps {
   value: number;
@@ -21,7 +21,7 @@ function formatUsd(amount: number): string {
  * on the true `value`. Renders statically under `prefers-reduced-motion`.
  */
 export function AnimatedUsd({ value, suffix }: AnimatedUsdProps) {
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = usePrefersReducedMotion();
   const [displayValue, setDisplayValue] = React.useState(shouldReduceMotion ? value : 0);
 
   React.useEffect(() => {

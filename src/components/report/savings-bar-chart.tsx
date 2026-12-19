@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useReducedMotion } from 'motion/react';
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion';
 import {
   Bar,
   BarChart,
@@ -37,7 +37,7 @@ function formatUsd(value: number): string {
 export function SavingsBarChart({ leverSavings }: SavingsBarChartProps) {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const [inView, setInView] = React.useState(false);
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = usePrefersReducedMotion();
 
   React.useEffect(() => {
     if (shouldReduceMotion) {

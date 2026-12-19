@@ -21,7 +21,11 @@ import { AnimatedUsd } from './animated-usd';
 import { LeadCaptureCard } from './lead-capture-card';
 import { LeanStackIllustration } from './lean-stack-illustration';
 import { ShareBar } from './share-bar';
-import { StickyShareBar } from './sticky-share-bar';
+
+const LazyStickyShareBar = dynamic(
+  () => import('./sticky-share-bar').then((mod) => mod.StickyShareBar),
+  { ssr: false },
+);
 
 const LazySavingsBarChart = dynamic(
   () => import('./savings-bar-chart').then((mod) => mod.SavingsBarChart),
@@ -520,7 +524,7 @@ export function ReportView({
         <LeadCaptureCard reportId={reportId} monthlySavingsUsd={totals.monthlySavings} />
       </main>
 
-      <StickyShareBar reportId={reportId} annualSavingsUsd={totals.annualSavings} />
+      <LazyStickyShareBar reportId={reportId} annualSavingsUsd={totals.annualSavings} />
     </>
   );
 }

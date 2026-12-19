@@ -2,9 +2,8 @@
 
 import * as React from 'react';
 import { TrendingDown } from 'lucide-react';
-import { useReducedMotion } from 'motion/react';
-
 import { Badge } from '@/components/ui/badge';
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion';
 
 const LEVER_BARS = [
   { label: 'Downgrade', value: '$1,420', widthPct: 86, colorClass: 'bg-foreground/85' },
@@ -26,7 +25,7 @@ function formatUsd(value: number): string {
 }
 
 export function MockSavingsCard() {
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = usePrefersReducedMotion();
   const [progress, setProgress] = React.useState(shouldReduceMotion ? 1 : 0);
 
   React.useEffect(() => {
@@ -99,7 +98,7 @@ export function MockSavingsCard() {
         <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
           Estimated annual savings
         </p>
-        <p className="font-display text-3xl font-bold tracking-tight tabular-nums text-foreground">
+        <p className="font-display text-3xl font-bold tabular-nums tracking-tight text-foreground">
           {formatUsd(animatedAnnual)}
           <span className="ml-1 text-sm font-normal text-muted-foreground">/yr</span>
         </p>
@@ -130,4 +129,3 @@ export function MockSavingsCard() {
     </div>
   );
 }
-

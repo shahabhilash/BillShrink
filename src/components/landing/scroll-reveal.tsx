@@ -1,9 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import { LazyMotion, domAnimation, m, useReducedMotion } from 'motion/react';
 
-import { resolveFadeUpVariants } from '@/lib/motion';
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion';
+import { cn } from '@/lib/utils';
 
 interface ScrollRevealProps {
   children: React.ReactNode;
@@ -11,13 +11,13 @@ interface ScrollRevealProps {
 }
 
 /**
- * Reveals below-the-fold sections once using IntersectionObserver + Motion
- * (transform and opacity only; disabled under prefers-reduced-motion).
+ * Reveals below-the-fold sections once using IntersectionObserver + CSS
+ * transform/opacity transition (zero Framer Motion JS on the landing page).
  */
 export function ScrollReveal({ children, className }: ScrollRevealProps) {
   const ref = React.useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = React.useState(false);
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = usePrefersReducedMotion();
 
   React.useEffect(() => {
     if (shouldReduceMotion) {
@@ -44,20 +44,16 @@ export function ScrollReveal({ children, className }: ScrollRevealProps) {
     return () => observer.disconnect();
   }, [shouldReduceMotion]);
 
-  const variants = resolveFadeUpVariants(shouldReduceMotion);
-
   return (
-    <LazyMotion features={domAnimation}>
-      <m.div
-        ref={ref}
-        initial="hidden"
-        animate={visible ? 'visible' : 'hidden'}
-        variants={variants}
-        className={className}
-      >
-        {children}
-      </m.div>
-    </LazyMotion>
+    <div
+      ref={ref}
+      className={cn(
+        'transition-[opacity,transform] duration-normal ease-brand motion-reduce:transition-none',
+        visible || shouldReduceMotion ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0',
+        className,
+      )}
+    >
+      {children}
+    </div>
   );
 }
-

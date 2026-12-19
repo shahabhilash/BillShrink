@@ -8,12 +8,16 @@ import './globals.css';
 const inter = Inter({
   subsets: ['latin'],
   display: 'swap',
+  preload: true,
+  adjustFontFallback: true,
   variable: '--font-inter',
 });
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
   display: 'swap',
+  preload: false,
+  adjustFontFallback: true,
   variable: '--font-space-grotesk',
 });
 
