@@ -4,9 +4,9 @@
 
 BillShrink separates deterministic cost math (`src/lib/engine/`), shared validation (`src/lib/schemas/`), static verified pricing (`src/data/models.ts`), and privileged server-only services (`src/lib/server/`).
 
-- Client components never import `src/lib/server/*` or secrets (`SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, `RESEND_API_KEY`).
-- All external payloads (form input, API JSON, env vars, Supabase RPC responses, and LLM outputs) are validated with Zod.
-- Database tables in Supabase (`reports`, `leads`, `alert_signups`, `rate_limits`, `llm_spend`) enable Row Level Security with **no public policies**. Only server-side Route Handlers and Server Components access them via the service role client (`getSupabaseAdmin()`).
+- Client components never import `src/lib/server/*` or secrets (`DATABASE_URL`, `GEMINI_API_KEY`, `RESEND_API_KEY`).
+- All external payloads (form input, API JSON, env vars, database query rows, and LLM outputs) are validated with Zod.
+- Database tables in Neon Postgres (`reports`, `leads`, `alert_signups`, `rate_limits`, `llm_spend`) are defined in `src/lib/server/schema.ts` via Drizzle ORM and accessed exclusively server-side using `@neondatabase/serverless` (`getDb()`).
 
 ## System Diagram
 
@@ -25,7 +25,7 @@ flowchart TD
   CALC -->|"Confirmed WorkloadFormValues"| REPORTS["POST /api/reports"]
   REPORTS --> RL2["Atomic Rate Limit (rate_limits RPC)"]
   REPORTS --> ENG["Deterministic Engine (src/lib/engine)"]
-  ENG -->|"Server-recomputed Report"| DB[("Supabase Postgres (RLS, service role only)")]
+  ENG -->|"Server-recomputed Report"| DB[("Neon Postgres (Drizzle ORM, server-only)")]
   REPORTS -->|"nanoid(10)"| RPAGE["Public Report (/r/[id])"]
 
   RPAGE --> OG["OG Image (/r/[id]/opengraph-image)"]
@@ -50,9 +50,9 @@ flowchart TD
 
 - **Next.js 14 App Router + strict TypeScript**: Co-locates public SSR pages, OG image generation, and server-only Route Handlers in one repo with `strict: true` and `noUncheckedIndexedAccess: true`.
 - **Tailwind CSS + minimal shadcn/ui primitives**: Fast, accessible, WCAG AA components without heavy runtime CSS-in-JS.
-- **Zod everywhere**: Single schema source of truth shared across React Hook Form, API request bodies, env vars, Supabase RPC responses, and Gemini JSON output.
+- **Zod everywhere**: Single schema source of truth shared across React Hook Form, API request bodies, env vars, database rows, and Gemini JSON output.
 - **Pure TS engine + Vitest**: Zero framework or network dependencies inside `src/lib/engine/`, enabling fast deterministic unit tests.
-- **Supabase Postgres (RLS locked) + Resend**: Managed Postgres for atomic RPC rate limits, spend counters, reports, and leads; simple transactional email API with clean failure fallback.
+- **Neon Postgres (`@neondatabase/serverless`) + Drizzle ORM + Resend**: Serverless HTTP Postgres for atomic `INSERT ... ON CONFLICT DO UPDATE` rate limits, spend counters, reports, and leads; simple transactional email API with clean failure fallback.
 
 ## How LLM Cost and Latency Are Bounded
 
@@ -80,21 +80,21 @@ To keep BillShrink free without unbounded API or LLM bills, every privileged rou
 - Raw IP addresses are **never stored** in Postgres; `buildRateLimitKey(ip, bucket)` hashes the normalized IP with SHA-256 (truncated to 32 hex chars) and namespaces it by bucket (e.g., `intake:<hash>`, `reports:<hash>`, `leads:<hash>`, `alerts:<hash>`).
 
 ### 2. Atomic IP rate limiting (`src/lib/server/rate-limit.ts`)
-- Backed by `public.rate_limits` and the `check_and_increment_rate_limit(p_key, p_window_seconds, p_max)` Postgres RPC.
-- Uses a single atomic `INSERT ... ON CONFLICT (key) DO UPDATE` statement so concurrent requests cannot race past the window limit.
-- When `window_start + window_seconds <= now()`, the window resets and `count` restarts at `1`; otherwise `count` increments atomically.
-- **Fail closed**: if the database call fails or returns an unexpected shape (checked with Zod), `rateLimit` throws rather than allowing unthrottled requests through.
+- Backed by `public.rate_limits` with composite primary key `(key, window_start)`.
+- Executes a single atomic Drizzle `INSERT ... ON CONFLICT (key, window_start) DO UPDATE SET count = rate_limits.count + 1 RETURNING count` statement so concurrent requests cannot race past the window limit.
+- `getWindowStart(nowMs, windowSec)` aligns timestamps to fixed windows (`Math.floor(nowMs / windowMs) * windowMs`).
+- **Fail closed**: if the database call fails or returns an unexpected shape (checked with Zod `rateLimitCountRowSchema`), `rateLimit` throws rather than allowing unthrottled requests through.
 - Default cap comes from `IP_RATE_LIMIT_PER_MIN` (5 requests per minute per bucket).
 - **What users see when rate-limited**: HTTP `429 Too Many Requests` with a retry timestamp (`resetAt` on intake) and a clear message asking them to wait briefly before trying again. The deterministic calculator continues to work on the client without losing their draft in `localStorage`.
 
 ### 3. Daily LLM spend guard (`src/lib/server/spend-guard.ts`)
-- Backed by `public.llm_spend` (`day date primary key`, `cost_usd numeric(12, 6)`) and the atomic `record_llm_spend(p_day, p_cost_usd)` RPC.
+- Backed by `public.llm_spend` (`day date primary key`, `cost_usd numeric(12, 6)`).
 - **Before every LLM call**:
   1. `estimateCost(inputChars)` calculates a conservative pre-flight USD estimate deterministically (`ceil(inputChars / 4)` input tokens + `1024` output token buffer using `DEFAULT_LLM_ESTIMATE_PRICING`).
   2. `assertWithinSpendCap(estimatedUsd)` queries today's UTC `llm_spend.cost_usd`. If `today + estimatedUsd > LLM_DAILY_CAP_USD` (default `$2.00/day`), it immediately throws a typed `DailySpendCapError` (`code: 'LLM_DAILY_CAP_EXCEEDED'`, `status: 429`) and the LLM call is **not** made.
 - **After every completed LLM call**:
-  - `recordLlmSpend(actualCostUsd)` atomically adds the real billed cost (computed from provider token usage via the deterministic cost engine) to today's UTC row.
+  - `recordLlmSpend(actualCostUsd)` atomically accumulates real billed cost using `INSERT ... ON CONFLICT (day) DO UPDATE SET cost_usd = llm_spend.cost_usd + EXCLUDED.cost_usd RETURNING cost_usd`.
 - **What users see when the daily cap is hit**:
-  - The server returns HTTP `429` (`code: 'DAILY_CAP_EXCEEDED'` in `/api/intake`).
-  - AI-assisted parsing gracefully degrades and displays a clear, non-alarmist notice: *"Daily AI quota reached. Deterministic cost optimization is still available below, and AI parsing resets at 00:00 UTC."*
-  - Users can still fill out the form, calculate exact savings deterministically, view reports, and optionally sign up for alerts with zero degraded cost math.
+  - `POST /api/intake` first attempts the deterministic rule-based parser (`src/lib/intake/ruleParser.ts`) and returns extracted lines with an honest fallback banner showing confidence and `inferred` badges.
+  - If the rule parser finds no workload signals, the server returns HTTP `429` (`code: 'DAILY_CAP_EXCEEDED'`) with: *"Daily AI quota reached. Deterministic cost optimization is still available below, and AI parsing resets at 00:00 UTC."*
+  - Users can still fill out the manual form, import a usage CSV, calculate exact savings deterministically, view reports, and sign up for alerts with zero degraded cost math.

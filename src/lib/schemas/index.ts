@@ -1,12 +1,12 @@
-export { alertSignupSchema, type AlertSignupInput } from './alerts';
 export { serverEnvSchema, type ServerEnv } from './env';
 export {
   llmSpendRowSchema,
-  rateLimitRpcRowSchema,
-  recordLlmSpendResultSchema,
+  rateLimitCountRowSchema,
+  recordLlmSpendRowSchema,
   type LlmSpendRow,
-  type RateLimitRpcRow,
+  type RateLimitCountRow,
 } from './guards';
+export { alertSignupSchema, type AlertSignupInput } from './alerts';
 export {
   INTAKE_ERROR_CODES,
   INTAKE_TRACKED_FIELDS,

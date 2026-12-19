@@ -1,12 +1,14 @@
 import 'server-only';
 
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
 import type { Provider, TaskType } from '@/data/models';
 import type { Report } from '@/lib/engine';
 import { reportSchema, workloadFormSchema } from '@/lib/schemas';
 
-import { getSupabaseAdmin } from './supabase';
+import { getDb } from './db';
+import { reports } from './schema';
 
 export interface PublicWorkloadSummary {
   readonly id: string;
@@ -76,18 +78,30 @@ export async function fetchPublicReport(reportId: string): Promise<PublicReportP
   }
 
   try {
-    const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
-      .from('reports')
-      .select('id, created_at, workload, result')
-      .eq('id', id)
-      .maybeSingle();
+    const db = getDb();
+    const rows = await db
+      .select({
+        id: reports.id,
+        createdAt: reports.createdAt,
+        workload: reports.workload,
+        result: reports.result,
+      })
+      .from(reports)
+      .where(eq(reports.id, id))
+      .limit(1);
 
-    if (error || !data) {
+    const row = rows[0];
+    if (!row) {
       return null;
     }
 
-    return toPublicReportPayload(data);
+    return toPublicReportPayload({
+      id: row.id,
+      created_at:
+        row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt),
+      workload: row.workload,
+      result: row.result,
+    });
   } catch {
     return null;
   }

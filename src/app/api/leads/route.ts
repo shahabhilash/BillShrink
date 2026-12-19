@@ -1,16 +1,30 @@
-import { nanoid } from 'nanoid';
 import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { z } from 'zod';
 
 import { isHoneypotTriggered, leadSubmitSchema } from '@/lib/schemas';
-import { getClientIp, getSupabaseAdmin, rateLimit } from '@/lib/server';
+import { getClientIp, getDb, leads, rateLimit } from '@/lib/server';
 import { buildReportEmail } from '@/lib/server/email-templates';
 import { getAppBaseUrl } from '@/lib/server/public-report';
 
 function getRateLimitPerMin(): number {
   const parsed = z.coerce.number().int().positive().safeParse(process.env.IP_RATE_LIMIT_PER_MIN);
   return parsed.success ? parsed.data : 5;
+}
+
+function isForeignKeyViolation(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+  const code = 'code' in error ? error.code : undefined;
+  const causeCode =
+    'cause' in error &&
+    typeof error.cause === 'object' &&
+    error.cause !== null &&
+    'code' in error.cause
+      ? error.cause.code
+      : undefined;
+  return code === '23503' || causeCode === '23503';
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -30,7 +44,6 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  // Honeypot triggered — pretend success without persisting or sending email.
   if (isHoneypotTriggered(parsed.data)) {
     return NextResponse.json({ ok: true, emailSent: true }, { status: 200 });
   }
@@ -52,7 +65,6 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  const leadId = nanoid(10);
   const email = parsed.data.email.toLowerCase();
   const company = parsed.data.company?.trim() || null;
   const role = parsed.data.role?.trim() || null;
@@ -60,38 +72,26 @@ export async function POST(request: Request): Promise<NextResponse> {
   const reportId = parsed.data.reportId?.trim() || null;
 
   try {
-    const supabase = getSupabaseAdmin();
-    const { error } = await supabase.from('leads').insert({
-      id: leadId,
-      email,
-      company,
-      role,
-      spend_band: spendBand,
-      report_id: reportId,
-    });
-
-    if (error) {
-      // If a stale or temporary reportId fails the FK check, keep the lead without dropping it.
-      if (error.code === '23503' && reportId !== null) {
-        const retry = await supabase.from('leads').insert({
-          id: leadId,
+    const db = getDb();
+    try {
+      await db.insert(leads).values({
+        email,
+        company,
+        role,
+        spendBand,
+        reportId,
+      });
+    } catch (err) {
+      if (isForeignKeyViolation(err) && reportId !== null) {
+        await db.insert(leads).values({
           email,
           company,
           role,
-          spend_band: spendBand,
-          report_id: null,
+          spendBand,
+          reportId: null,
         });
-        if (retry.error) {
-          return NextResponse.json(
-            { error: 'Could not save your request right now. Please try again.' },
-            { status: 502 },
-          );
-        }
       } else {
-        return NextResponse.json(
-          { error: 'Could not save your request right now. Please try again.' },
-          { status: 502 },
-        );
+        throw err;
       }
     }
   } catch {
@@ -101,7 +101,6 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  // Send transactional email via Resend; degrade gracefully if delivery fails.
   const resendApiKey = process.env.RESEND_API_KEY?.trim();
   const resendFrom = process.env.RESEND_FROM?.trim();
 

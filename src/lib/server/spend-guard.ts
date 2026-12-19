@@ -1,12 +1,13 @@
 import 'server-only';
 
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { eq, sql } from 'drizzle-orm';
 
 import { calculateCostUsd, type TokenPricing } from '@/lib/engine';
-import { llmSpendRowSchema, recordLlmSpendResultSchema } from '@/lib/schemas';
+import { llmSpendRowSchema, recordLlmSpendRowSchema } from '@/lib/schemas';
 
+import { getDb, type Database } from './db';
 import { getServerEnv } from './env';
-import { getSupabaseAdmin } from './supabase';
+import { llmSpend } from './schema';
 
 /** Conservative default approximation used for pre-flight LLM spend estimation. */
 export const CHARS_PER_TOKEN_ESTIMATE = 4;
@@ -41,13 +42,13 @@ export class DailySpendCapError extends Error {
   }
 }
 
-export interface SpendGuardClient {
-  from: SupabaseClient['from'];
-  rpc: SupabaseClient['rpc'];
+export interface SpendGuardDb {
+  select: Database['select'];
+  insert: Database['insert'];
 }
 
 export interface SpendGuardOptions {
-  readonly client?: SpendGuardClient;
+  readonly db?: SpendGuardDb;
   readonly capUsd?: number;
   readonly day?: string;
 }
@@ -97,21 +98,18 @@ export async function assertWithinSpendCap(
   estimatedUsd: number,
   options?: SpendGuardOptions,
 ): Promise<SpendCheckResult> {
-  const client = options?.client ?? getSupabaseAdmin();
+  const db = options?.db ?? getDb();
   const capUsd = options?.capUsd ?? getServerEnv().LLM_DAILY_CAP_USD;
   const day = options?.day ?? getUtcDay();
 
-  const { data, error } = await client
-    .from('llm_spend')
-    .select('cost_usd')
-    .eq('day', day)
-    .maybeSingle();
+  const rows = await db
+    .select({ costUsd: llmSpend.costUsd })
+    .from(llmSpend)
+    .where(eq(llmSpend.day, day))
+    .limit(1);
 
-  if (error) {
-    throw new Error(`Failed to read daily LLM spend: ${error.message}`);
-  }
-
-  const todayUsd = data ? llmSpendRowSchema.parse(data).cost_usd : 0;
+  const firstRow = rows[0];
+  const todayUsd = firstRow ? llmSpendRowSchema.parse(firstRow).costUsd : 0;
   const safeEstimate = Number.isFinite(estimatedUsd) && estimatedUsd > 0 ? estimatedUsd : 0;
 
   if (todayUsd + safeEstimate > capUsd) {
@@ -127,24 +125,32 @@ export async function assertWithinSpendCap(
 }
 
 /**
- * Atomically records actual LLM spend for the UTC day using the `record_llm_spend` RPC.
+ * Atomically records actual LLM spend for the UTC day using
+ * `INSERT INTO llm_spend ... ON CONFLICT (day) DO UPDATE SET cost_usd = llm_spend.cost_usd + EXCLUDED.cost_usd`.
  */
 export async function recordLlmSpend(
   actualCostUsd: number,
   options?: SpendGuardOptions,
 ): Promise<number> {
-  const client = options?.client ?? getSupabaseAdmin();
+  const db = options?.db ?? getDb();
   const day = options?.day ?? getUtcDay();
   const safeCost = Number.isFinite(actualCostUsd) && actualCostUsd > 0 ? actualCostUsd : 0;
+  const formatted = safeCost.toFixed(6);
 
-  const { data, error } = await client.rpc('record_llm_spend', {
-    p_day: day,
-    p_cost_usd: Number(safeCost.toFixed(6)),
-  });
+  const rows = await db
+    .insert(llmSpend)
+    .values({
+      day,
+      costUsd: formatted,
+    })
+    .onConflictDoUpdate({
+      target: llmSpend.day,
+      set: {
+        costUsd: sql`${llmSpend.costUsd} + ${formatted}::numeric`,
+      },
+    })
+    .returning({ costUsd: llmSpend.costUsd });
 
-  if (error) {
-    throw new Error(`Failed to record LLM spend: ${error.message}`);
-  }
-
-  return recordLlmSpendResultSchema.parse(data);
+  const firstRow: unknown = Array.isArray(rows) ? rows[0] : undefined;
+  return recordLlmSpendRowSchema.parse(firstRow).costUsd;
 }

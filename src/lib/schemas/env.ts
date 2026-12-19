@@ -2,8 +2,7 @@ import { z } from 'zod';
 
 export const serverEnvSchema = z.object({
   NEXT_PUBLIC_APP_URL: z.string().url(),
-  SUPABASE_URL: z.string().url(),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+  DATABASE_URL: z.string().url(),
   GEMINI_API_KEY: z.string().min(1),
   RESEND_API_KEY: z.string().min(1),
   RESEND_FROM: z.string().email(),

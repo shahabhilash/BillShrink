@@ -1,11 +1,12 @@
 import 'server-only';
 
 import { createHash } from 'node:crypto';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { sql } from 'drizzle-orm';
 
-import { rateLimitRpcRowSchema } from '@/lib/schemas';
+import { rateLimitCountRowSchema } from '@/lib/schemas';
 
-import { getSupabaseAdmin } from './supabase';
+import { getDb, type Database } from './db';
+import { rateLimits } from './schema';
 
 export interface RateLimitResult {
   readonly allowed: boolean;
@@ -14,8 +15,13 @@ export interface RateLimitResult {
   readonly resetAt: string;
 }
 
+export interface RateLimitDbClient {
+  execute: Database['execute'];
+}
+
 export interface RateLimitOptions {
-  readonly client?: Pick<SupabaseClient, 'rpc'>;
+  readonly db?: Pick<Database, 'insert'>;
+  readonly nowMs?: number;
 }
 
 /**
@@ -29,11 +35,16 @@ export function buildRateLimitKey(ip: string, bucket: string): string {
   return `${normalizedBucket}:${hash}`;
 }
 
+export function getWindowStart(nowMs: number, windowSec: number): Date {
+  const windowMs = windowSec * 1000;
+  return new Date(Math.floor(nowMs / windowMs) * windowMs);
+}
+
 /**
- * Atomically checks and increments a fixed-window IP rate limit via the
- * `check_and_increment_rate_limit` Postgres RPC backed by `public.rate_limits`.
+ * Atomically checks and increments a fixed-window IP rate limit using
+ * `INSERT INTO rate_limits ... ON CONFLICT (key, window_start) DO UPDATE SET count = rate_limits.count + 1`.
  *
- * Fails closed (throws) if the database call errors or returns an unexpected shape.
+ * Fails closed (throws) if the database query fails or returns an unexpected shape.
  */
 export async function rateLimit(
   ip: string,
@@ -49,26 +60,34 @@ export async function rateLimit(
     throw new Error('rateLimit `windowSec` must be a positive integer');
   }
 
-  const client = options?.client ?? getSupabaseAdmin();
+  const db = options?.db ?? getDb();
   const key = buildRateLimitKey(ip, bucket);
+  const nowMs = options?.nowMs ?? Date.now();
+  const windowStart = getWindowStart(nowMs, windowSec);
+  const resetAt = new Date(windowStart.getTime() + windowSec * 1000).toISOString();
 
-  const { data, error } = await client.rpc('check_and_increment_rate_limit', {
-    p_key: key,
-    p_window_seconds: windowSec,
-    p_max: max,
-  });
+  const rows = await db
+    .insert(rateLimits)
+    .values({
+      key,
+      windowStart,
+      count: 1,
+    })
+    .onConflictDoUpdate({
+      target: [rateLimits.key, rateLimits.windowStart],
+      set: {
+        count: sql`${rateLimits.count} + 1`,
+      },
+    })
+    .returning({ count: rateLimits.count });
 
-  if (error) {
-    throw new Error(`Rate limit check failed: ${error.message}`);
-  }
-
-  const rowCandidate: unknown = Array.isArray(data) ? data[0] : data;
-  const parsed = rateLimitRpcRowSchema.parse(rowCandidate);
+  const firstRow: unknown = Array.isArray(rows) ? rows[0] : undefined;
+  const parsed = rateLimitCountRowSchema.parse(firstRow);
 
   return {
-    allowed: parsed.allowed,
-    currentCount: parsed.current_count,
-    remaining: parsed.remaining,
-    resetAt: parsed.reset_at,
+    allowed: parsed.count <= max,
+    currentCount: parsed.count,
+    remaining: Math.max(0, max - parsed.count),
+    resetAt,
   };
 }

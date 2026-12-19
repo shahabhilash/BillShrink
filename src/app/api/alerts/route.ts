@@ -2,11 +2,26 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { alertSignupSchema } from '@/lib/schemas';
-import { getClientIp, getSupabaseAdmin, rateLimit } from '@/lib/server';
+import { alertSignups, getClientIp, getDb, rateLimit } from '@/lib/server';
 
 function getRateLimitPerMin(): number {
   const parsed = z.coerce.number().int().positive().safeParse(process.env.IP_RATE_LIMIT_PER_MIN);
   return parsed.success ? parsed.data : 5;
+}
+
+function isForeignKeyViolation(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+  const code = 'code' in error ? error.code : undefined;
+  const causeCode =
+    'cause' in error &&
+    typeof error.cause === 'object' &&
+    error.cause !== null &&
+    'code' in error.cause
+      ? error.cause.code
+      : undefined;
+  return code === '23503' || causeCode === '23503';
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -43,38 +58,34 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  try {
-    const supabase = getSupabaseAdmin();
-    const normalizedEmail = parsed.data.email.toLowerCase();
-    const reportId = parsed.data.reportId ?? null;
-    const { error } = await supabase.from('alert_signups').upsert(
-      {
-        email: normalizedEmail,
-        report_id: reportId,
-      },
-      { onConflict: 'email,report_id', ignoreDuplicates: true },
-    );
+  const normalizedEmail = parsed.data.email.toLowerCase();
+  const reportId = parsed.data.reportId ?? null;
 
-    if (error) {
-      if (error.code === '23503' && reportId !== null) {
-        const retry = await supabase.from('alert_signups').upsert(
-          {
+  try {
+    const db = getDb();
+    try {
+      await db
+        .insert(alertSignups)
+        .values({
+          email: normalizedEmail,
+          reportId,
+        })
+        .onConflictDoNothing({
+          target: [alertSignups.email, alertSignups.reportId],
+        });
+    } catch (err) {
+      if (isForeignKeyViolation(err) && reportId !== null) {
+        await db
+          .insert(alertSignups)
+          .values({
             email: normalizedEmail,
-            report_id: null,
-          },
-          { onConflict: 'email,report_id', ignoreDuplicates: true },
-        );
-        if (retry.error) {
-          return NextResponse.json(
-            { error: 'Could not save your alert signup right now. Please try again.' },
-            { status: 502 },
-          );
-        }
+            reportId: null,
+          })
+          .onConflictDoNothing({
+            target: [alertSignups.email, alertSignups.reportId],
+          });
       } else {
-        return NextResponse.json(
-          { error: 'Could not save your alert signup right now. Please try again.' },
-          { status: 502 },
-        );
+        throw err;
       }
     }
   } catch {

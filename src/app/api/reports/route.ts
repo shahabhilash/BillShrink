@@ -4,18 +4,13 @@ import { z } from 'zod';
 
 import { calculate } from '@/lib/engine';
 import { reportRequestSchema, toEngineWorkloadLines } from '@/lib/schemas';
-import { getClientIp, getSupabaseAdmin, rateLimit } from '@/lib/server';
+import { getClientIp, getDb, rateLimit, reports } from '@/lib/server';
 
 function getRateLimitPerMin(): number {
   const parsed = z.coerce.number().int().positive().safeParse(process.env.IP_RATE_LIMIT_PER_MIN);
   return parsed.success ? parsed.data : 5;
 }
 
-/**
- * Validates the submitted workload lines with Zod, recomputes the entire cost
- * optimization report SERVER-SIDE (never trusting client totals), persists the
- * report to Supabase, and returns the generated `nanoid(10)` report ID.
- */
 export async function POST(request: Request): Promise<NextResponse> {
   let body: unknown;
   try {
@@ -52,7 +47,6 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  // Always recompute deterministically on the server — ignore any client-sent cost/result fields.
   const workload = { lines: parsed.data.lines };
   let result;
   try {
@@ -63,24 +57,18 @@ export async function POST(request: Request): Promise<NextResponse> {
       { status: 400 },
     );
   }
+
   const id = nanoid(10);
-  const createdAt = new Date().toISOString();
+  const createdAt = new Date();
 
   try {
-    const supabase = getSupabaseAdmin();
-    const { error } = await supabase.from('reports').insert({
+    const db = getDb();
+    await db.insert(reports).values({
       id,
       workload,
       result,
-      created_at: createdAt,
+      createdAt,
     });
-
-    if (error) {
-      return NextResponse.json(
-        { error: 'Unable to save report right now. Please try again.' },
-        { status: 502 },
-      );
-    }
   } catch {
     return NextResponse.json(
       { error: 'Report storage is temporarily unavailable. Please try again.' },
@@ -88,5 +76,5 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  return NextResponse.json({ id, createdAt }, { status: 201 });
+  return NextResponse.json({ id, createdAt: createdAt.toISOString() }, { status: 201 });
 }
