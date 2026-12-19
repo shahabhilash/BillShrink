@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
+import { SiteHeader } from '@/components/landing/site-header';
 import { ReportView } from '@/components/report/report-view';
 import { Button } from '@/components/ui/button';
 import { loadTempReport, type StoredReportPayload } from '@/lib/storage/workload-storage';
@@ -38,5 +39,10 @@ export default function CalculateResultsPage() {
     );
   }
 
-  return <ReportView report={payload.report} reportId={payload.id} backHref="/calculate" />;
+  return (
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-background">
+      <SiteHeader />
+      <ReportView report={payload.report} reportId={payload.id} backHref="/calculate" />
+    </div>
+  );
 }

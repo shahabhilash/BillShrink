@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
 
 interface ShareBarProps {
   reportId: string;
@@ -20,6 +21,7 @@ function formatShortUsd(amount: number): string {
 
 export function ShareBar({ reportId, annualSavingsUsd }: ShareBarProps) {
   const [copied, setCopied] = useState(false);
+  const { toast } = useToast();
 
   const sharePath = `/r/${reportId}`;
   const shareUrl =
@@ -34,9 +36,19 @@ export function ShareBar({ reportId, annualSavingsUsd }: ShareBarProps) {
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
+      toast({
+        title: 'Report link copied',
+        description: 'Ready to paste into Slack, Notion, or email.',
+        variant: 'success',
+      });
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
+      toast({
+        title: 'Copy failed',
+        description: 'Copy the link directly from your browser address bar.',
+        variant: 'destructive',
+      });
     }
   }
 
@@ -45,7 +57,7 @@ export function ShareBar({ reportId, annualSavingsUsd }: ShareBarProps) {
       <Button type="button" variant="outline" size="sm" onClick={handleCopy}>
         {copied ? (
           <>
-            <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+            <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
             Copied link
           </>
         ) : (
@@ -62,10 +74,6 @@ export function ShareBar({ reportId, annualSavingsUsd }: ShareBarProps) {
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
       </Button>
-
-      <span className="sr-only" aria-live="polite">
-        {copied ? 'Report link copied to clipboard.' : ''}
-      </span>
     </div>
   );
 }

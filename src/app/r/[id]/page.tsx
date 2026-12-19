@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
+import { SiteHeader } from '@/components/landing/site-header';
 import { ReportView } from '@/components/report/report-view';
 import { fetchPublicReport, getAppBaseUrl } from '@/lib/server/public-report';
 
@@ -74,11 +75,14 @@ export default async function ReportPage({ params }: ReportPageProps) {
   }
 
   return (
-    <ReportView
-      report={payload.report}
-      reportId={payload.id}
-      workloads={payload.workloads}
-      backHref="/calculate"
-    />
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-background">
+      <SiteHeader />
+      <ReportView
+        report={payload.report}
+        reportId={payload.id}
+        workloads={payload.workloads}
+        backHref="/calculate"
+      />
+    </div>
   );
 }

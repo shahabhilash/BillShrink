@@ -1,5 +1,7 @@
 'use client';
 
+import * as React from 'react';
+import { useReducedMotion } from 'motion/react';
 import {
   Bar,
   BarChart,
@@ -33,35 +35,64 @@ function formatUsd(value: number): string {
 }
 
 export function SavingsBarChart({ leverSavings }: SavingsBarChartProps) {
+  const containerRef = React.useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = React.useState(false);
+  const shouldReduceMotion = useReducedMotion();
+
+  React.useEffect(() => {
+    if (shouldReduceMotion) {
+      setInView(true);
+      return;
+    }
+
+    const element = containerRef.current;
+    if (!element) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.2 },
+    );
+
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [shouldReduceMotion]);
+
   const data: readonly ChartDatum[] = [
     {
       lever: 'Downgrade',
       amount: leverSavings.downgrade,
-      color: '#0f172a',
+      color: 'hsl(var(--foreground))',
       description: 'Switch to cheapest eligible model for quality tier',
     },
     {
       lever: 'Routing',
       amount: leverSavings.routing,
-      color: '#1d4ed8',
+      color: 'hsl(var(--primary))',
       description: 'Route 60% of easy requests to smallest model',
     },
     {
       lever: 'Caching',
       amount: leverSavings.caching,
-      color: '#047857',
+      color: '#059669',
       description: 'Prefix caching on final active model(s)',
     },
     {
       lever: 'Batch',
       amount: leverSavings.batch,
-      color: '#6d28d9',
+      color: '#6366f1',
       description: 'Async Batch API discount on remaining cost',
     },
     {
-      lever: 'Meterline (20%)',
+      lever: 'Meterline',
       amount: leverSavings.meterline,
-      color: '#b45309',
+      color: '#d97706',
       description: 'Flat 20% committed discount on remaining list cost',
     },
   ];
@@ -72,41 +103,52 @@ export function SavingsBarChart({ leverSavings }: SavingsBarChartProps) {
   return (
     <figure className="space-y-4">
       <div
+        ref={containerRef}
         role="img"
         aria-label={`Monthly savings per optimization lever. Total ${formatUsd(total)}. ${ariaSummary}`}
         className="h-72 w-full"
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={[...data]} margin={{ top: 12, right: 16, left: 8, bottom: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-            <XAxis
-              dataKey="lever"
-              tick={{ fill: '#334155', fontSize: 12 }}
-              axisLine={{ stroke: '#cbd5e1' }}
-              tickLine={false}
-            />
-            <YAxis
-              tickFormatter={(v: number) => `$${v}`}
-              tick={{ fill: '#334155', fontSize: 12 }}
-              axisLine={false}
-              tickLine={false}
-              width={64}
-            />
-            <Tooltip
-              formatter={(value: number) => [formatUsd(value), 'Monthly savings']}
-              contentStyle={{
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                fontSize: '12px',
-              }}
-            />
-            <Bar dataKey="amount" radius={[6, 6, 0, 0]} maxBarSize={68}>
-              {data.map((entry) => (
-                <Cell key={entry.lever} fill={entry.color} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+        {inView && (
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={[...data]} margin={{ top: 12, right: 12, left: 4, bottom: 8 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+              <XAxis
+                dataKey="lever"
+                tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                axisLine={{ stroke: 'hsl(var(--border))' }}
+                tickLine={false}
+              />
+              <YAxis
+                tickFormatter={(v: number) => `$${v}`}
+                tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                axisLine={false}
+                tickLine={false}
+                width={60}
+              />
+              <Tooltip
+                formatter={(value: number) => [formatUsd(value), 'Monthly savings']}
+                contentStyle={{
+                  borderRadius: '8px',
+                  border: '1px solid hsl(var(--border))',
+                  backgroundColor: 'hsl(var(--popover))',
+                  color: 'hsl(var(--popover-foreground))',
+                  fontSize: '12px',
+                }}
+              />
+              <Bar
+                dataKey="amount"
+                radius={[6, 6, 0, 0]}
+                maxBarSize={68}
+                isAnimationActive={!shouldReduceMotion}
+                animationDuration={380}
+              >
+                {data.map((entry) => (
+                  <Cell key={entry.lever} fill={entry.color} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </div>
 
       <figcaption className="overflow-x-auto">
@@ -137,7 +179,7 @@ export function SavingsBarChart({ leverSavings }: SavingsBarChartProps) {
                   {row.lever}
                 </th>
                 <td className="py-2 pr-4 text-muted-foreground">{row.description}</td>
-                <td className="whitespace-nowrap py-2 text-right font-semibold text-foreground">
+                <td className="whitespace-nowrap py-2 text-right font-semibold tabular-nums text-foreground">
                   {formatUsd(row.amount)}
                 </td>
               </tr>

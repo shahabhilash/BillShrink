@@ -122,7 +122,11 @@ export function LeadCaptureCard({ reportId, monthlySavingsUsd }: LeadCaptureCard
           </div>
 
           {showBookingCta && (
-            <Button asChild size="default" className="w-fit shrink-0">
+            <Button
+              asChild
+              size="default"
+              className="w-fit shrink-0 shadow-[0_0_24px_-4px_hsl(var(--primary)/0.55)] ring-1 ring-primary/40"
+            >
               <a
                 href={bookingUrl}
                 target={bookingUrl.startsWith('http') ? '_blank' : undefined}
