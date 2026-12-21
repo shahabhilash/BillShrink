@@ -148,7 +148,7 @@ export function WorkloadForm({
     saveWorkloadDraft(externalDraft.values);
   }, [externalDraft, reset]);
 
-  // Persist every form update to localStorage and report progress once hydrated.
+  // Persist every form update to sessionStorage and report progress once hydrated.
   useEffect(() => {
     if (!hydrated) {
       return;
@@ -172,7 +172,7 @@ export function WorkloadForm({
         saveWorkloadDraft(parsed.data);
       } else if (Array.isArray(values.lines)) {
         try {
-          window.localStorage.setItem(WORKLOAD_STORAGE_KEY, JSON.stringify(values));
+          window.sessionStorage.setItem(WORKLOAD_STORAGE_KEY, JSON.stringify(values));
         } catch {
           // Ignore storage errors.
         }
@@ -194,53 +194,14 @@ export function WorkloadForm({
       return;
     }
 
-    try {
-      const response = await fetch('/api/reports', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values),
-      });
+    saveTempReport({
+      id: nanoid(10),
+      createdAt: new Date().toISOString(),
+      workloads: values,
+      report: localReport,
+    });
 
-      if (!response.ok) {
-        const errorBody: unknown = await response.json().catch(() => null);
-        const message =
-          typeof errorBody === 'object' &&
-          errorBody !== null &&
-          'error' in errorBody &&
-          typeof errorBody.error === 'string'
-            ? errorBody.error
-            : 'Unable to save report right now. Please try again.';
-        setSubmitError(message);
-        return;
-      }
-
-      const data: unknown = await response.json();
-      if (
-        typeof data !== 'object' ||
-        data === null ||
-        !('id' in data) ||
-        typeof data.id !== 'string' ||
-        data.id.length === 0
-      ) {
-        setSubmitError('Report created without a valid ID. Please try again.');
-        return;
-      }
-
-      const createdAt =
-        'createdAt' in data && typeof data.createdAt === 'string'
-          ? data.createdAt
-          : new Date().toISOString();
-
-      saveTempReport({
-        id: data.id,
-        createdAt,
-        report: localReport,
-      });
-
-      router.push(`/r/${data.id}`);
-    } catch {
-      setSubmitError('Network error while contacting the report API. Please try again.');
-    }
+    router.push('/calculate/results');
   }
 
   return (

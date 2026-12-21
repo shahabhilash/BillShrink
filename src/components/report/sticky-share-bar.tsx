@@ -2,14 +2,15 @@
 
 import * as React from 'react';
 import { Bookmark, Link2 } from 'lucide-react';
-import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from 'motion/react';
+import { AnimatePresence, LazyMotion, domAnimation, m } from 'motion/react';
 
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion';
 import { MOTION_DURATION, MOTION_EASE } from '@/lib/motion';
 
 interface StickyShareBarProps {
-  reportId: string;
+  shareUrl: string;
   annualSavingsUsd: number;
 }
 
@@ -21,9 +22,9 @@ function formatShortUsd(amount: number): string {
   }).format(amount);
 }
 
-export function StickyShareBar({ reportId, annualSavingsUsd }: StickyShareBarProps) {
+export function StickyShareBar({ shareUrl, annualSavingsUsd }: StickyShareBarProps) {
   const [visible, setVisible] = React.useState(false);
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = usePrefersReducedMotion();
   const { toast } = useToast();
 
   React.useEffect(() => {
@@ -36,12 +37,14 @@ export function StickyShareBar({ reportId, annualSavingsUsd }: StickyShareBarPro
   }, []);
 
   async function handleCopy(): Promise<void> {
-    const shareUrl = `${window.location.origin}/r/${reportId}`;
+    const resolvedUrl = shareUrl.startsWith('/')
+      ? `${window.location.origin}${shareUrl}`
+      : shareUrl;
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await navigator.clipboard.writeText(resolvedUrl);
       toast({
-        title: 'Report link copied',
-        description: `Share /r/${reportId} with your team — no email or company is exposed.`,
+        title: 'Stateless report link copied',
+        description: 'Everything lives in the URL — nothing is stored in a database.',
         variant: 'success',
       });
     } catch {
@@ -75,10 +78,10 @@ export function StickyShareBar({ reportId, annualSavingsUsd }: StickyShareBarPro
                 <span className="font-semibold text-foreground">
                   {annualSavingsUsd > 0
                     ? `${formatShortUsd(annualSavingsUsd)}/yr potential savings`
-                    : `Report #${reportId}`}
+                    : 'Zero-storage report'}
                 </span>
                 <span className="ml-2 hidden text-muted-foreground sm:inline">
-                  Public link hides email &amp; company
+                  Clears when you close this tab
                 </span>
               </div>
 

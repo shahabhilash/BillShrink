@@ -57,7 +57,7 @@ const FAQ_ITEMS = [
   {
     question: 'Is my data stored?',
     answer:
-      'Yes, minimally. When you generate a shareable report, we store the report ID, workload models, volumes, and computed savings so /r/[id] links work. Optional lead or price-drop alert emails and company names are stored separately in private tables and are never shown on public report pages. In-progress calculator drafts stay only in your browser localStorage.',
+      'No. BillShrink has no database and stores nothing on any server. Your workloads and computed report live only inside this browser tab (sessionStorage) and vanish the moment you close the tab. Shareable links encode your workload directly in the URL so nothing is saved server-side.',
   },
   {
     question: 'How accurate is this?',
@@ -66,7 +66,7 @@ const FAQ_ITEMS = [
   {
     question: 'Does BillShrink use an LLM for cost calculations?',
     answer:
-      'Never. All pricing and savings math runs deterministically in pure TypeScript. An LLM (Gemini) is only used if you opt into parsing a plain-English description into form fields, and you must review and confirm every extracted field first. The manual calculator works fully with AI turned off.',
+      'Never. All parsing, CSV aggregation, and cost math run deterministically in your browser in pure TypeScript—no API key, LLM call, or server upload is required.',
   },
   {
     question: 'Are savings ever double-counted across levers?',
@@ -95,10 +95,7 @@ export default function HomePage() {
             <Badge variant="secondary" className="mb-4 px-3 py-1 font-medium">
               Free · Deterministic math · No signup required
             </Badge>
-            <h1
-              id="hero-heading"
-              className="font-display text-display font-bold text-foreground"
-            >
+            <h1 id="hero-heading" className="font-display text-display font-bold text-foreground">
               Cut your LLM bill without guessing or hype.
             </h1>
             <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg lg:mx-0">
@@ -127,7 +124,7 @@ export default function HomePage() {
         <section
           id="demo"
           aria-labelledby="demo-heading"
-          className="scroll-mt-20 mx-auto max-w-4xl px-4 pb-16 sm:px-6 lg:px-8"
+          className="mx-auto max-w-4xl scroll-mt-20 px-4 pb-16 sm:px-6 lg:px-8"
         >
           <Card className="border-border bg-muted/40">
             <CardHeader className="pb-3">
@@ -248,8 +245,8 @@ export default function HomePage() {
               BillShrink — Powered by Meterline (fictional)
             </p>
             <p>
-              Privacy: public report links show models, volumes, and savings only—never email
-              addresses or company names.
+              Privacy: zero database — your workloads live only in this tab and vanish when you
+              close it. Shareable links encode workloads directly in the URL.
             </p>
           </div>
           <p className="shrink-0">

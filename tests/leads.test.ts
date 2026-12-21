@@ -1,9 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
-
-vi.mock('server-only', () => ({}));
+import { describe, expect, it } from 'vitest';
 
 import { isHoneypotTriggered, leadSubmitSchema } from '@/lib/schemas';
-import { buildReportEmail } from '@/lib/server/email-templates';
 
 describe('lead validation', () => {
   it('accepts a valid lead submission with optional metadata', () => {
@@ -55,16 +52,5 @@ describe('lead validation', () => {
     });
 
     expect(isHoneypotTriggered(parsed)).toBe(true);
-  });
-
-  it('escapes HTML in transactional report email template', () => {
-    const email = buildReportEmail(
-      'https://billshrink.example/r/abc1234567',
-      '<script>alert(1)</script>',
-    );
-
-    expect(email.html).not.toContain('<script>');
-    expect(email.html).toContain('&lt;script&gt;');
-    expect(email.text).toContain('https://billshrink.example/r/abc1234567');
   });
 });

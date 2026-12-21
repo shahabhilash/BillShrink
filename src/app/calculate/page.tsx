@@ -25,9 +25,9 @@ export default function CalculatePage() {
             Estimate your LLM bill savings
           </h1>
           <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Describe your stack in plain English or fill in up to 10 workload lines manually. All
-            cost math runs deterministically with zero double-counting, and drafts auto-save in your
-            browser.
+            Describe your stack in plain English, import a usage CSV, or fill in up to 10 workload
+            lines manually. Everything runs in your browser tab with no database — data clears when
+            you close the tab.
           </p>
         </header>
 

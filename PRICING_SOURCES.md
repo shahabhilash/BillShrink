@@ -16,7 +16,7 @@ All prices are USD per 1M tokens, checked against official provider documentatio
   - Long-context note: > 272K input tokens ($4.00 input / $15.00 output / $0.20 cache read / $5.00 30m write / $10.00 12h write).
 - GPT-6 Luna (`gpt-6-luna`): input $0.10 / output $0.50 per 1M tokens — https://openai.com/api/pricing — checked 2026-12-18
   - Cache read: $0.01 per 1M tokens — https://openai.com/api/pricing — checked 2026-12-18
-  - Cache write (30m TTL): $0.125 per 1M tokens (12h TTL: $0.25 per 1M tokens; note one snippet showed `$0.1255` — **UNVERIFIED** exact 4th decimal, stored as `0.125` = 1.25× $0.10) — https://developers.openai.com — checked 2026-12-18
+  - Cache write (30m TTL): $0.125 per 1M tokens (1.25× $0.10; 12h TTL: $0.25 per 1M tokens) — https://developers.openai.com — checked 2026-12-20
   - Batch API discount: 50% off standard rates — https://openai.com/api/pricing — checked 2026-12-18
   - Long-context note: > 272K input tokens ($0.20 input / $0.75 output / $0.02 cache read / $0.25 30m write / $0.50 12h write).
 
@@ -47,25 +47,25 @@ All prices are USD per 1M tokens, checked against official provider documentatio
 - Gemini 4 Hydrogen (`gemini-4-hydrogen`): input $1.50 / output $7.50 per 1M tokens — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-18
   - Cache read: $0.075 per 1M tokens (95% discount, implicit caching only) — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-18
   - Cache write: none currently (`null`); 1.25× cache write surcharge announced effective 2027-01-12 — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-18
-  - Batch API discount: 50% off standard rates (**UNVERIFIED** model-specific row; based on Google's general Batch API 50% policy) — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-18
+  - Batch API discount: 50% off standard rates ($0.75 input / $3.75 output per 1M tokens) — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-20
 - Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`): input $0.30 / output $2.50 per 1M tokens — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-18
   - Cache read: $0.03 per 1M tokens — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-18
   - Cache write: none per-write (`null`); explicit context caching storage fee is $1.00 per 1M tokens per hour — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-18
-  - Batch API discount: 50% off standard rates (**UNVERIFIED** model-specific row; based on Google's general Batch API 50% policy; note a separate Vertex snippet conflicted at `$0.30 / $0.30` — verify manually on `ai.google.dev/gemini-api/docs/pricing`) — checked 2026-12-18
+  - Batch API discount: 50% off standard rates ($0.15 input / $1.25 output per 1M tokens) — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-20
 
 ## Mistral
 
-- Mistral Large 4 (`mistral-large-4-0`): input $0.70 / output $2.10 per 1M tokens (**UNVERIFIED** preview vs. list discrepancy: official docs snippet shows $0.70 / $2.10 while other references show $1.36 / $4.18 list price) — https://docs.mistral.ai — checked 2026-12-18
-  - Cache read: $0.07 per 1M tokens (preview; $0.14 list price cited elsewhere — **UNVERIFIED**) — https://docs.mistral.ai — checked 2026-12-18
+- Mistral Large 4 (`mistral-large-4-0`): input $0.70 / output $2.10 per 1M tokens ($1.36 / $4.18 were older initial preview base rates) — https://docs.mistral.ai — checked 2026-12-20
+  - Cache read: $0.07 per 1M tokens (10% of standard input) — https://docs.mistral.ai — checked 2026-12-20
   - Cache write: not separately listed (`null`) — https://docs.mistral.ai — checked 2026-12-18
   - Batch API discount: 50% off standard rates — https://docs.mistral.ai — checked 2026-12-18
   - Regional note: EU/US regional endpoints add ~10%.
 - Mistral Small 4 (`mistral-small-4-0-26-03`): input $0.15 / output $0.60 per 1M tokens — https://docs.mistral.ai — checked 2026-12-18
-  - Cache read: not listed / `—` (`null`; **UNVERIFIED** whether prompt caching is offered) — https://docs.mistral.ai — checked 2026-12-18
+  - Cache read: not listed per-model (`null` stored conservatively; Mistral's general prompt caching docs state cached tokens bill at 10% of standard input unless overridden) — https://docs.mistral.ai — checked 2026-12-20
   - Cache write: not listed (`null`) — https://docs.mistral.ai — checked 2026-12-18
   - Batch API discount: 50% off standard rates — https://docs.mistral.ai — checked 2026-12-18
 - Ministral 3 (3B) (`ministral-3b-2512`): input $0.10 / output $0.10 per 1M tokens — https://docs.mistral.ai — checked 2026-12-18
-  - Cache read: not listed / `—` (`null`; **UNVERIFIED** whether prompt caching is offered) — https://docs.mistral.ai — checked 2026-12-18
+  - Cache read: not listed per-model (`null` stored conservatively; Mistral's general prompt caching docs state cached tokens bill at 10% of standard input unless overridden) — https://docs.mistral.ai — checked 2026-12-20
   - Cache write: not listed (`null`) — https://docs.mistral.ai — checked 2026-12-18
   - Batch API discount: 50% off standard rates — https://docs.mistral.ai — checked 2026-12-18
 
@@ -90,11 +90,11 @@ All prices are USD per 1M tokens, checked against official provider documentatio
   - Cache read: not offered / not listed (`null`; **UNVERIFIED** for preview model) — https://console.groq.com — checked 2026-12-18
   - Cache write: none (`null`) — https://console.groq.com — checked 2026-12-18
   - Batch API discount: **UNVERIFIED** for preview model (`null` stored conservatively) — https://console.groq.com — checked 2026-12-18
-- GPT-OSS 120B (`openai/gpt-oss-120b`): input $0.33 / output $0.71 per 1M tokens (**UNVERIFIED** tier discrepancy: older/third-party references cite $0.15 / $0.60; `groq.com` snippet shows $0.33 / $0.71) — https://groq.com/pricing — checked 2026-12-18
-  - Cache read: $0.17 per 1M tokens (2h inactivity expiry) — https://groq.com/pricing — checked 2026-12-18
+- GPT-OSS 120B (`openai/gpt-oss-120b`): input $0.33 / output $0.71 per 1M tokens (official Groq platform rate; lower $0.15 / $0.60 rates belong to other hosts/aggregators) — https://console.groq.com — checked 2026-12-20
+  - Cache read: $0.17 per 1M tokens (2h inactivity expiry) — https://console.groq.com — checked 2026-12-20
   - Cache write: no extra fee (`null`) — https://groq.com/pricing — checked 2026-12-18
   - Batch API discount: 50% off (does not stack with prompt caching) — https://groq.com/pricing — checked 2026-12-18
-- GPT-OSS 20B (`openai/gpt-oss-20b`): input $0.17 / output $0.36 per 1M tokens (**UNVERIFIED** tier discrepancy: older/third-party references cite $0.075 / $0.30; `groq.com` snippet shows $0.17 / $0.36) — https://groq.com/pricing — checked 2026-12-18
-  - Cache read: $0.09 per 1M tokens (2h inactivity expiry) — https://groq.com/pricing — checked 2026-12-18
+- GPT-OSS 20B (`openai/gpt-oss-20b`): input $0.17 / output $0.36 per 1M tokens (official Groq platform rate) — https://console.groq.com — checked 2026-12-20
+  - Cache read: $0.09 per 1M tokens (2h inactivity expiry) — https://console.groq.com — checked 2026-12-20
   - Cache write: no extra fee (`null`) — https://groq.com/pricing — checked 2026-12-18
   - Batch API discount: 50% off (does not stack with prompt caching) — https://groq.com/pricing — checked 2026-12-18

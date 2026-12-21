@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EXAMPLE_WORKLOAD_DESCRIPTION } from '@/data/demo';
 import { getModelById } from '@/data/models';
+import { parseWorkloadByRules } from '@/lib/intake/ruleParser';
 import { MOTION_EASE, staggerContainerVariants, staggerItemVariants } from '@/lib/motion';
 import {
   MAX_INTAKE_CHARS,
@@ -19,9 +20,7 @@ import {
   TASK_TYPE_LABELS,
   TASK_TYPE_VALUES,
   getGroupedModels,
-  intakeErrorResponseSchema,
   intakeLineToFormLine,
-  intakeSuccessResponseSchema,
   type IntakeLineOutput,
   type IntakeTrackedField,
   type WorkloadLineInput,
@@ -154,7 +153,7 @@ export function IntakePanel({ onConfirm }: IntakePanelProps) {
     });
   }
 
-  async function handleParse(): Promise<void> {
+  function handleParse(): void {
     const trimmed = description.trim();
     if (!trimmed) {
       setErrorMessage('Enter a short description of your LLM workload first.');
@@ -170,51 +169,21 @@ export function IntakePanel({ onConfirm }: IntakePanelProps) {
     setReviewLines(null);
     setIsLoading(true);
 
-    try {
-      const response = await fetch('/api/intake', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ description: trimmed }),
-      });
+    const parsed = parseWorkloadByRules(trimmed);
+    setIsLoading(false);
 
-      const body: unknown = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        const parsedError = intakeErrorResponseSchema.safeParse(body);
-        if (parsedError.success) {
-          setErrorMessage(
-            `${parsedError.data.error.message} (code: ${parsedError.data.error.code})`,
-          );
-        } else {
-          setErrorMessage(
-            'Could not parse your description right now. You can fill in the manual form below.',
-          );
-        }
-        return;
-      }
-
-      const parsedSuccess = intakeSuccessResponseSchema.safeParse(body);
-      if (!parsedSuccess.success) {
-        setErrorMessage(
-          'Received an unexpected response from the parser. Please use the manual form below.',
-        );
-        return;
-      }
-
-      if (parsedSuccess.data.fallback) {
-        const pct = Math.round(parsedSuccess.data.fallback.confidence * 100);
-        setFallbackNotice(
-          `AI parser unavailable (${parsedSuccess.data.fallback.reason}) — used deterministic rule-based parser (${pct}% confidence). Review every "inferred" badge carefully.`,
-        );
-      }
-      setReviewLines(parsedSuccess.data.lines);
-    } catch {
+    if (!parsed) {
       setErrorMessage(
-        'Network error while parsing. The manual calculator below works completely offline from AI.',
+        'Could not detect a model, request volume, or task type. Try adding numbers like "50k chat calls/mo on gpt-4" or switch to "Fill manually".',
       );
-    } finally {
-      setIsLoading(false);
+      return;
     }
+
+    const pct = Math.round(parsed.confidence * 100);
+    setFallbackNotice(
+      `Parsed locally in your browser with deterministic rules (${pct}% confidence) — nothing was sent to a server. Review every "inferred" badge carefully.`,
+    );
+    setReviewLines(parsed.lines);
   }
 
   function handleConfirm(): void {
@@ -273,7 +242,7 @@ export function IntakePanel({ onConfirm }: IntakePanelProps) {
             />
             <div className="flex items-center justify-between text-xs">
               <p id="intake-description-hint" className="text-muted-foreground">
-                AI only extracts fields — all cost math runs deterministically.
+                Parsed 100% locally in your browser — nothing is uploaded or stored.
               </p>
               <span
                 className={isOverLimit ? 'font-medium text-destructive' : 'text-muted-foreground'}

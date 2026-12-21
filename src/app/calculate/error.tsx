@@ -17,7 +17,7 @@ export default function CalculateError({ reset }: ErrorProps) {
       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Error</p>
       <h1 className="mt-2 text-2xl font-bold tracking-tight">Unable to load calculator</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Your saved browser draft is still safe in local storage. Retry to continue editing.
+        Your current tab session draft is still intact. Retry to continue editing.
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Button type="button" onClick={reset}>

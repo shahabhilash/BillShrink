@@ -33,25 +33,12 @@ npm run test:watch
 - Validates `workloadFormSchema` (valid payload + percentage-to-share conversion via `toEngineWorkloadLines`).
 - Rejects unknown model IDs, provider/model mismatches, out-of-range percentages (0–100), and > 10 workload lines.
 
-### `tests/server-guards.test.ts`
-- **`getClientIp`**: verifies `x-forwarded-for`, `x-real-ip`, `cf-connecting-ip`, and `'unknown'` fallback.
-- **`rateLimit`**: mocks the atomic Postgres RPC to verify allow/block transitions, hashed non-PII rate limit keys, and fail-closed error handling.
-- **`spendGuard`**: verifies deterministic `estimateCost`, allows calls within `LLM_DAILY_CAP_USD`, throws typed `DailySpendCapError` when exceeded, and records actual spend via atomic RPC.
-
 ### `tests/intake-schema.test.ts`
-- Valid LLM output parsing and `inferredFields` normalization against `fieldSources`.
-- Rejects malformed/truncated JSON and plain-text outputs.
-- Rejects unknown model IDs, provider/model mismatches, out-of-range percentages, and negative request counts.
-- Rejects descriptions exceeding `1000` characters (`INPUT_TOO_LONG`).
-- Verifies `POST /api/intake` returns typed `AI_UNAVAILABLE` (`503`) cleanly when `GEMINI_API_KEY` is empty so the manual form stays usable with AI off.
-
-### `tests/public-report.test.ts`
-- Proves `toPublicReportPayload()` strictly allowlists public models, volumes, and savings and **never** leaks `email`, `company`, or nested PII fields from raw rows, workloads, or results.
+- Valid extracted output parsing and `inferredFields` normalization against `fieldSources`.
+- Rejects malformed/truncated JSON, plain-text output, unknown model IDs, provider/model mismatches, out-of-range percentages, negative requests, and descriptions > 1,000 characters.
 
 ### `tests/leads.test.ts`
-- Validates `leadSubmitSchema` (valid payload, invalid email, missing consent, invalid spend band).
-- Verifies honeypot detection (`isHoneypotTriggered`).
-- Confirms HTML escaping and report URL inclusion in `buildReportEmail()`.
+- Validates `leadSubmitSchema` (valid payload, invalid email, missing consent, invalid spend band) and honeypot detection.
 
 ### `tests/csv-import.test.ts`
 - Aggregates OpenAI usage CSV rows (including dated snapshot IDs and `input_cached_tokens` prefix share).
@@ -62,4 +49,8 @@ npm run test:watch
 - Parses shorthand numbers (`40k`, `1.2M`, `200,000`) and converts day/week/night/month frequencies to `requestsPerMonth`.
 - Resolves model aliases (`gpt-4`, `claude sonnet`, `claude haiku`, `gemini flash`, `deepseek pro`, `mistral large`) and task keywords (`chat`, `extraction`, `summarisation`, `code`, `rag`, `agentic`).
 - Marks omitted token counts and defaults as `"inferred"` (`RULE_PARSER_DEFAULTS`) and scores confidence higher when fields are explicitly stated.
-- Returns `null` when no model, volume, or task signals exist so the UI falls back cleanly to the manual form.
+- Returns `null` when no model, volume, or task signals exist.
+
+### `tests/share-url.test.ts`
+- Round-trips validated workload lines through URL-safe base64 (`encodeWorkloadsToParam` / `decodeWorkloadsFromParam`) and builds stateless share URLs.
+- Rejects corrupted or schema-invalid query payloads.

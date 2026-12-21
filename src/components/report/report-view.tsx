@@ -16,7 +16,6 @@ import {
   type ReportVerdict,
 } from '@/lib/engine';
 
-import { AlertSignupForm } from './alert-signup-form';
 import { AnimatedUsd } from './animated-usd';
 import { LeadCaptureCard } from './lead-capture-card';
 import { LeanStackIllustration } from './lean-stack-illustration';
@@ -53,6 +52,7 @@ interface WorkloadVolumeSummary {
 interface ReportViewProps {
   report: Report;
   reportId: string;
+  shareUrl?: string;
   workloads?: readonly WorkloadVolumeSummary[];
   backHref?: string;
 }
@@ -95,6 +95,7 @@ const TIER_VARIANT: Readonly<Record<CapabilityTier, 'default' | 'success' | 'sec
 export function ReportView({
   report,
   reportId,
+  shareUrl = '/calculate/results',
   workloads = [],
   backHref = '/calculate',
 }: ReportViewProps) {
@@ -118,7 +119,7 @@ export function ReportView({
               </Link>
             </Button>
             <div className="flex flex-wrap items-center gap-2">
-              <ShareBar reportId={reportId} annualSavingsUsd={totals.annualSavings} />
+              <ShareBar shareUrl={shareUrl} annualSavingsUsd={totals.annualSavings} />
               <Badge variant={verdictMeta.variant}>{verdictMeta.label}</Badge>
               <Badge variant="outline" className="font-mono text-[11px]">
                 #{reportId}
@@ -133,7 +134,7 @@ export function ReportView({
             <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
               Deterministic projection across {lines.length}{' '}
               {lines.length === 1 ? 'workload line' : 'workload lines'} with strict sequential lever
-              ordering and zero double-counting.
+              ordering. Nothing is stored in a database — closing this tab clears your session.
             </p>
           </div>
         </header>
@@ -256,11 +257,11 @@ export function ReportView({
                   </h2>
                   <p className="max-w-2xl text-sm text-muted-foreground">
                     Your current stack leaves very little waste on the table. We won&apos;t invent
-                    unrealistic savings — leave your email and we&apos;ll alert you when newer
-                    models or price cuts beat your setup.
+                    unrealistic savings — copy the link below to re-run this stack whenever provider
+                    pricing changes.
                   </p>
                 </div>
-                <AlertSignupForm reportId={reportId} />
+                <ShareBar shareUrl={shareUrl} annualSavingsUsd={totals.annualSavings} />
               </div>
             </div>
           </section>
@@ -520,11 +521,11 @@ export function ReportView({
           </details>
         </section>
 
-        {/* Post-results lead capture card (never exposed on public payload) */}
-        <LeadCaptureCard reportId={reportId} monthlySavingsUsd={totals.monthlySavings} />
+        {/* Zero-storage share/download card */}
+        <LeadCaptureCard reportId={reportId} shareUrl={shareUrl} report={report} />
       </main>
 
-      <LazyStickyShareBar reportId={reportId} annualSavingsUsd={totals.annualSavings} />
+      <LazyStickyShareBar shareUrl={shareUrl} annualSavingsUsd={totals.annualSavings} />
     </>
   );
 }

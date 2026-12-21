@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 
 interface ShareBarProps {
-  reportId: string;
+  shareUrl: string;
   annualSavingsUsd: number;
 }
 
@@ -19,26 +19,27 @@ function formatShortUsd(amount: number): string {
   }).format(amount);
 }
 
-export function ShareBar({ reportId, annualSavingsUsd }: ShareBarProps) {
+export function ShareBar({ shareUrl, annualSavingsUsd }: ShareBarProps) {
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
 
-  const sharePath = `/r/${reportId}`;
-  const shareUrl =
-    typeof window !== 'undefined' ? `${window.location.origin}${sharePath}` : sharePath;
+  const resolvedUrl =
+    typeof window !== 'undefined' && shareUrl.startsWith('/')
+      ? `${window.location.origin}${shareUrl}`
+      : shareUrl;
   const tweetText =
     annualSavingsUsd > 0
-      ? `Our BillShrink LLM cost audit found ${formatShortUsd(annualSavingsUsd)}/yr in potential savings (deterministic math, zero guesswork):`
+      ? `Our BillShrink LLM cost audit found ${formatShortUsd(annualSavingsUsd)}/yr in potential savings (deterministic math, zero DB storage):`
       : 'Checked our LLM stack cost efficiency with BillShrink:';
-  const twitterIntentUrl = `https://x.com/intent/tweet?text=${encodeURIComponent(tweetText)}&url=${encodeURIComponent(shareUrl)}`;
+  const twitterIntentUrl = `https://x.com/intent/tweet?text=${encodeURIComponent(tweetText)}&url=${encodeURIComponent(resolvedUrl)}`;
 
   async function handleCopy(): Promise<void> {
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await navigator.clipboard.writeText(resolvedUrl);
       setCopied(true);
       toast({
-        title: 'Report link copied',
-        description: 'Ready to paste into Slack, Notion, or email.',
+        title: 'Stateless report link copied',
+        description: 'Your workload is encoded in the URL — nothing is stored on any server.',
         variant: 'success',
       });
       window.setTimeout(() => setCopied(false), 2000);

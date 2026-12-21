@@ -35,11 +35,11 @@ Exact copy rendered on `src/app/page.tsx`.
 ## FAQ
 
 1. **Is my data stored?**
-   Yes, minimally. When you generate a shareable report, we store the report ID, workload models, volumes, and computed savings so `/r/[id]` links work. Optional lead or price-drop alert emails and company names are stored separately in private tables and are never shown on public report pages. In-progress calculator drafts stay only in your browser `localStorage`.
+   No. BillShrink has no database and stores nothing on any server. Your workloads and computed report live only inside this browser tab (`sessionStorage`) and vanish the moment you close the tab. Shareable links encode your workload directly in the URL so nothing is saved server-side.
 2. **How accurate is this?**
    All token pricing is sourced from official provider pricing pages (last checked `2026-12-18`) and documented in `PRICING_SOURCES.md`. Estimates use transparent, conservative assumptions: 60% easy-request routing when quality allows, 1 cache write per 5-minute window, and a flat 20% Meterline committed discount on the remaining list cost. Treat results as directional planning numbers and validate with your own traffic evals.
 3. **Does BillShrink use an LLM for cost calculations?**
-   Never. All pricing and savings math runs deterministically in pure TypeScript. An LLM (Gemini) is only used if you opt into parsing a plain-English description into form fields, and you must review and confirm every extracted field first. The manual calculator works fully with AI turned off.
+   Never. All parsing, CSV aggregation, and cost math run deterministically in your browser in pure TypeScript—no API key, LLM call, or server upload is required.
 4. **Are savings ever double-counted across levers?**
    No. Every lever runs sequentially on the remaining cost left by the previous step: (1) Downgrade, (2) Routing, (3) Caching on the final model only, (4) Batch discount, and (5) Meterline committed discount. The sum of all lever savings always equals current cost minus final cost.
 5. **Is BillShrink really free?**
@@ -48,5 +48,5 @@ Exact copy rendered on `src/app/page.tsx`.
 ## Footer
 
 - `BillShrink — Powered by Meterline (fictional)`
-- `Privacy: public report links show models, volumes, and savings only—never email addresses or company names.`
+- `Privacy: zero database — your workloads live only in this tab and vanish when you close it. Shareable links encode workloads directly in the URL.`
 - `Pricing last checked: 2026-12-18` (sourced dynamically from `PRICING_LAST_CHECKED` in `src/data/models.ts`)

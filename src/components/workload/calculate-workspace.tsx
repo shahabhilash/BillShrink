@@ -153,7 +153,9 @@ export function CalculateWorkspace() {
             <Card className="border-border shadow-sm">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">Audit readiness</CardTitle>
-                <CardDescription>Your draft saves automatically in this browser.</CardDescription>
+                <CardDescription>
+                  Everything stays in this tab and clears when closed.
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-5">
                 <div className="space-y-2">
